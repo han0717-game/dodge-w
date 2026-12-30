@@ -1,756 +1,295 @@
-// ----------------------------------------------------------------------------
-// SCENE E: MAIN GAMEPLAY SCENE（男店員背對著左右閃躲！開場先「很臭！」→「蛤？」→ 狂丟東西）
-// ----------------------------------------------------------------------------
+/**
+ * 主遊戲：飲料以拋物線飛向地上的紅圈，落地瞬間站在圈內才算被砸中。
+ * 不選難度，越丟越快，血條歸零就結束。
+ */
 class PlayScene extends Phaser.Scene {
-    constructor() {
-        super({ key: 'PlayScene' });
+    constructor() { super('PlayScene'); }
+
+    init() {
+        Object.assign(this, {
+            hp: BALANCE.maxHp, score: 0, elapsed: 0, dodged: 0, near: 0, combo: 0,
+            x: GAME_W / 2, prevX: GAME_W / 2, velX: 0, invuln: 0, stepTime: 0, dragId: null, dragX: 0,
+            shots: [], puddles: [], throwTimer: 0.2, waveAt: 8, waveIdx: 0, waveBusy: 0,
+            poseTimer: 0, dadX: GAME_W / 2, anger: 0, running: false, over: false
+        });
     }
 
     create() {
         setupView(this);
-        const W = GAME_W;
-        const shift = this.shift = { ...ENDLESS_MODE };
+        this.groundY = 872;
+        art(this, GAME_W / 2, GAME_H / 2, 'bg-play');
 
-        this.cameras.main.fadeIn(280, 15, 23, 42);
+        this.dadShadow = this.add.ellipse(0, 486, 150, 22, INK, 0.28);
+        this.dad = art(this, this.dadX, 490, 'dad-idle', 0.74).setOrigin(0.5, 0.985);
+        this.shadow = this.add.ellipse(0, this.groundY, 128, 26, INK, 0.3).setDepth(9);
+        this.clerk = art(this, this.x, this.groundY + 6, 'clerk-0', 0.56).setOrigin(0.5, 0.97).setDepth(20);
+        this.drops = this.add.particles(0, 0, 'drop', {
+            speed: { min: 140, max: 420 }, angle: { min: 200, max: 340 }, gravityY: 900,
+            scale: { start: 0.9, end: 0.2 }, lifespan: 620, emitting: false
+        }).setDepth(30);
+        this.focus = art(this, GAME_W / 2, GAME_H / 2, 'speed').setAlpha(0).setDepth(40);
 
-        this.hp = 100;
-        this.maxHp = 100;
-        this.score = 0;
-        this.elapsed = 0;
-        this.combatStarted = false;
-        this.isGameOver = false;
-        this.dodgedCount = 0;
-        this.nearMissCount = 0;
-        this.hitCount = 0;
-        this.combo = 0;
-        this.maxCombo = 0;
-        this.invulnTimer = 0;
-        this.stageIdx = 0;
-        this.lastNearMissAt = -1;
-
-        this.dadX = W / 2;
-        this.dadTargetX = W / 2;
-        this.dadThrowPoseTimer = 0;
-        this.spawnTimer = 0.25;
-        this.towelTimer = shift.towelInterval;
-        this.waveIdx = 0;
-        this.nextWaveAt = 6.8;
-        this.nextWaveState = 'pending';
-        this.nextWaveKind = 'trash_ban';
-        this.projectiles = [];
-
-        // 男店員站前景背對著畫面（背影朝上對準白衣男）
-        this.clerkX = W / 2;
-        this.clerkPrevX = W / 2;
-        this.clerkY = 900;
-        this.dragPointerId = null;
-        this.dragLastX = 0;
-        this.keys = this.input.keyboard ? this.input.keyboard.addKeys('LEFT,RIGHT,A,D') : {};
-
-        this.createStage();
-        this.createActors();
-        this.createHUD();
+        this.createHud();
         this.createControls();
-        this.playOpeningProvocation();
+        this.time.delayedCall(250, () => this.shout('你蛤什麼蛤？！\n給我吃飲料！', 'voice-dad-provoked-throw'));
+        this.time.delayedCall(1100, () => { this.running = true; });
     }
 
-    createStage() {
-        const W = GAME_W;
-        const H = GAME_H;
+    // ---------------- 介面 ----------------
+    createHud() {
+        const d = 50;
+        inkBox(this, 14, 14, 454, 40, Art.C.cream, { r: 10, shadow: 4 }).setDepth(d);
+        label(this, 26, 34, '血條', 17, Art.C.ink, { ox: 0 }).setDepth(d + 1);
+        this.add.rectangle(76, 23, 382, 22, INK).setOrigin(0).setDepth(d + 1);
+        this.hpLag = this.add.rectangle(79, 26, 376, 16, 0xffffff).setOrigin(0).setDepth(d + 1);
+        this.hpBar = this.add.rectangle(79, 26, 376, 16, hex('#58b947')).setOrigin(0).setDepth(d + 2);
+        muteButton(this, GAME_W - 34, 34);
 
-        addArtImage(this, 'bg-play', 0);
+        const o = { stroke: Art.C.ink, strokeW: 8 };
+        this.scoreText = label(this, 18, 78, '0', 32, '#ffffff', { ...o, ox: 0 }).setDepth(d);
+        this.countText = label(this, GAME_W - 16, 78, '閃過 0 杯', 20, Art.C.yellow, { ...o, ox: 1 }).setDepth(d);
 
-        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.7, 0)).setOrigin(0.5, 0).setDisplaySize(W, 175).setDepth(3);
-
-        this.teaSplashEmitter = this.add.particles(0, 0, 'fx-tea-drop', {
-            speed: { min: 110, max: 320 },
-            angle: { min: 190, max: 350 },
-            gravityY: 620,
-            scale: { start: 0.75, end: 0.15 },
-            alpha: { start: 0.95, end: 0 },
-            lifespan: 580,
-            emitting: false
-        }).setDepth(28);
-
-        this.iceSplashEmitter = this.add.particles(0, 0, 'fx-ice', {
-            speed: { min: 90, max: 250 },
-            angle: { min: 200, max: 340 },
-            gravityY: 540,
-            rotate: { min: 0, max: 360 },
-            scale: { start: 0.8, end: 0.25 },
-            alpha: { start: 0.95, end: 0 },
-            lifespan: 620,
-            emitting: false
-        }).setDepth(28);
-
-        this.sparkEmitter = this.add.particles(0, 0, 'fx-spark', {
-            speed: { min: 70, max: 210 },
-            scale: { start: 0.9, end: 0 },
-            alpha: { start: 1, end: 0 },
-            lifespan: 420,
-            blendMode: ADD,
-            emitting: false
-        }).setDepth(28);
-
-        // 被砸中時側邊滑入男店員寫實特寫卡片
-        const cutKey = makeRoundedPhotoTexture(this, 'hit-cutin', 'hit-cutin-card', 192, 256, 18, '#f59e0b');
-        this.cutinCard = this.add.image(W - 114, 305, cutKey).setScale(1 / RENDER_SCALE).setDepth(32).setAlpha(0);
-
-        this.teaVignette = this.add.image(W / 2, H / 2, 'fx-vignette-tea').setDisplaySize(W, H).setAlpha(0).setDepth(35);
-        this.flashRect = this.add.rectangle(W / 2, H / 2, W, H, 0xf59e0b, 1).setAlpha(0).setDepth(36);
-    }
-
-    createActors() {
-        // 1. 白衣男（上中走廊位置，面向前方男店員準備開砸）
-        this.dadShadow = this.add.ellipse(this.dadX, 526, 128, 24, 0x0f172a, 0.36).setDepth(6);
-        this.dadSpr = this.add.image(this.dadX, 528, 'dad-idle').setOrigin(0.5, 1).setDepth(8);
-        this.dadIdleScale = 292 / this.dadSpr.height;
-        this.dadSpr.setScale(this.dadIdleScale);
-
-        const throwTex = this.textures.get('dad-throw').getSourceImage();
-        this.dadThrowScale = 292 / throwTex.height;
-
-        // 2. 男店員（前景地板，100% 背對著畫面！）
-        this.clerkShadow = this.add.ellipse(this.clerkX, this.clerkY - 2, 128, 24, 0x0f172a, 0.4).setDepth(14);
-        this.clerkSpr = this.add.image(this.clerkX, this.clerkY, 'clerk-back-dodge').setOrigin(0.5, 1).setDepth(16);
-        this.clerkDodgeScale = 282 / this.clerkSpr.height;
-        const soakedTex = this.textures.get('clerk-back-soaked').getSourceImage();
-        this.clerkSoakedScale = 282 / soakedTex.height;
-        this.clerkSpr.setScale(this.clerkDodgeScale);
-
-        this.clerkBubble = this.createBubble(17);
-        this.dadBubble = this.createBubble(18);
-    }
-
-    createBubble(depth) {
-        const container = this.add.container(0, 0).setDepth(depth).setAlpha(0);
-        const gfx = this.add.graphics();
-        const txt = this.add.text(0, 0, '', {
-            fontFamily: FONT_UI, fontSize: '15px', fontStyle: 'bold', color: '#0f172a', align: 'center'
-        }).setOrigin(0.5);
-        container.add([gfx, txt]);
-        container.gfx = gfx;
-        container.txt = txt;
-        return container;
-    }
-
-    showActorBubble(bubble, x, y, text, opts = {}) {
-        this.tweens.killTweensOf(bubble);
-        bubble.txt.setText(text).setColor(opts.color ?? '#0f172a').setFontSize(opts.fontSize ?? '15px');
-        const bw = Math.max(100, bubble.txt.width + 28);
-        const bh = Math.max(42, bubble.txt.height + 18);
-        drawSpeechBubble(bubble.gfx, bw, bh, {
-            fill: opts.fill ?? 0xffffff,
-            stroke: opts.stroke ?? 0x0f172a,
-            strokeW: 2.5,
-            tailDir: 'down',
-            tailX: 0
-        });
-        const cx = Phaser.Math.Clamp(x, bw / 2 + 12, GAME_W - bw / 2 - 12);
-        bubble.setPosition(cx, y).setScale(0.6).setAlpha(0);
-        this.tweens.add({ targets: bubble, scale: 1, alpha: 1, duration: 180, ease: 'Back.easeOut' });
-        if (opts.holdMs) {
-            this.time.delayedCall(opts.holdMs, () => {
-                if (!bubble.active) return;
-                this.tweens.add({ targets: bubble, alpha: 0, y: bubble.y - 10, duration: 220 });
-            });
-        }
-    }
-
-    createHUD() {
-        const W = GAME_W;
-        const shift = this.shift;
-
-        drawGlassPanel(this, 14, 14, W - 28, 108, {
-            fill: 0x0f172a, alpha: 0.88, radius: 18, borderColor: 0xffffff, borderAlpha: 0.16, depth: 40
-        });
-
-        this.add.text(30, 36, '耐濕度', {
-            fontFamily: FONT_UI, fontSize: '12.5px', fontStyle: 'bold', color: '#ffc72c'
-        }).setOrigin(0, 0.5).setDepth(41);
-
-        const hpW = W - 156;
-        this.hpBarX = 82;
-        this.hpBarY = 36;
-        this.hpBarW = hpW;
-        this.add.rectangle(this.hpBarX, this.hpBarY, hpW, 18, 0x1e293b, 1).setOrigin(0, 0.5).setStrokeStyle(1.5, 0xffffff, 0.25).setDepth(41);
-        this.hpFill = this.add.rectangle(this.hpBarX + 2, this.hpBarY, hpW - 4, 14, 0x22c55e, 1).setOrigin(0, 0.5).setDepth(42);
-        this.hpTxt = this.add.text(this.hpBarX + hpW / 2, this.hpBarY, '100 / 100', {
-            fontFamily: FONT_NUM, fontSize: '11px', fontStyle: 'bold', color: '#ffffff'
-        }).setOrigin(0.5).setShadow(0, 1, '#000', 2).setDepth(43);
-
-        const muteBg = this.add.circle(0, 0, 17, 0x1e293b, 0.9).setStrokeStyle(1.5, 0xffffff, 0.3);
-        const muteIcon = this.add.text(0, 0, audioEngine.isMuted() ? '🔇' : '🔊', {
-            fontFamily: FONT_UI, fontSize: '15px'
-        }).setOrigin(0.5);
-        const muteBtn = this.add.container(W - 40, 36, [muteBg, muteIcon]).setDepth(44).setSize(44, 44).setInteractive({ useHandCursor: true });
-        muteBtn.on('pointerup', (p, lx, ly, ev) => {
-            if (ev) ev.stopPropagation();
-            const muted = audioEngine.toggleMute();
-            muteIcon.setText(muted ? '🔇' : '🔊');
-            if (!muted) audioEngine.playUiClick();
-        });
-
-        this.timeTxt = this.add.text(30, 74, '⏱️ 0.0s', {
-            fontFamily: FONT_NUM, fontSize: '16px', fontStyle: 'bold', color: '#f8fafc'
-        }).setOrigin(0, 0.5).setDepth(41);
-
-        this.stageBadge = addPillBadge(this, W / 2 - 6, 74, ANGER_STAGES[0].label, {
-            fill: hexColor(ANGER_STAGES[0].color), color: '#ffffff', fontSize: '11.5px', padX: 11, padY: 4, depth: 42
-        });
-
-        this.scoreTxt = this.add.text(W - 30, 68, '0', {
-            fontFamily: FONT_NUM, fontSize: '23px', fontStyle: 'bold', color: '#ffc72c'
-        }).setOrigin(1, 0.5).setDepth(41);
-
-        this.comboTxt = this.add.text(W - 30, 96, '極速飲料 ×1.0', {
-            fontFamily: FONT_UI, fontSize: '11.5px', fontStyle: 'bold', color: '#94a3b8'
-        }).setOrigin(1, 0.5).setDepth(41);
-
-        const pW = W - 260;
-        this.shiftProgBg = this.add.rectangle(30, 102, pW, 6, 0x1e293b, 1).setOrigin(0, 0.5).setDepth(41);
-        this.shiftProgFill = this.add.rectangle(30, 102, 0, 6, 0x38bdf8, 1).setOrigin(0, 0.5).setDepth(42);
-
-        this.warnBanner = null;
-
-        this.moveHint = addPillBadge(this, W / 2, GAME_H - 36, '◀ 按住畫面任意處左右滑動 ／ ← → 鍵閃躲 ▶', {
-            fill: 0x0f172a, alpha: 0.82, color: '#fde68a', fontSize: '12px', padX: 14, padY: 6, borderColor: 0xffc72c, borderAlpha: 0.4, depth: 40
-        });
+        this.hint = this.add.container(GAME_W / 2, 926, [
+            inkBox(this, -170, -20, 340, 40, Art.C.cream, { r: 20, shadow: 4 }),
+            label(this, 0, 0, '◀ 左右滑動，離開紅圈 ▶', 19)
+        ]).setDepth(d);
+        this.time.delayedCall(5000, () => this.tweens.add({ targets: this.hint, alpha: 0, duration: 300 }));
     }
 
     createControls() {
-        this.input.on('pointerdown', (pointer) => {
-            if (this.isGameOver) return;
-            const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-            if (wp.x > GAME_W - 72 && wp.y < 72) return;
-            audioEngine.init();
-            this.dragPointerId = pointer.id;
-            this.dragLastX = wp.x;
+        this.keys = this.input.keyboard?.addKeys('LEFT,RIGHT,A,D') || {};
+        const wx = p => this.cameras.main.getWorldPoint(p.x, p.y).x;
+        this.input.on('pointerdown', p => { audioEngine.init(); this.dragId = p.id; this.dragX = wx(p); });
+        this.input.on('pointermove', p => {
+            if (this.over || !p.isDown || p.id !== this.dragId) return;
+            const x = wx(p);
+            this.moveTo(this.x + (x - this.dragX) * 1.25);
+            this.dragX = x;
         });
+    }
 
-        this.input.on('pointermove', (pointer) => {
-            if (this.isGameOver || !pointer.isDown || pointer.id !== this.dragPointerId) return;
-            const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-            const dx = wp.x - this.dragLastX;
-            this.dragLastX = wp.x;
-            this.clerkX = Phaser.Math.Clamp(this.clerkX + dx * 1.18, 56, GAME_W - 56);
-        });
+    moveTo(x) { this.x = Phaser.Math.Clamp(x, BALANCE.minX, BALANCE.maxX); }
 
-        const release = (pointer) => {
-            if (pointer.id === this.dragPointerId) this.dragPointerId = null;
+    toast(x, y, text, color, size = 24) {
+        const t = label(this, Phaser.Math.Clamp(x, 80, GAME_W - 80), y, text, size, color, { stroke: Art.C.ink, strokeW: 8 })
+            .setDepth(45).setAngle(Phaser.Math.Between(-8, 8));
+        pop(this, t, 0.4, 130);
+        this.tweens.add({ targets: t, y: y - 46, alpha: 0, delay: 320, duration: 300, onComplete: () => t.destroy() });
+    }
+
+    shout(text, voice) {
+        this.speech?.destroy();
+        const x = Phaser.Math.Clamp(this.dadX + (this.dadX > GAME_W / 2 ? -130 : 130), 120, GAME_W - 120);
+        this.speech = pop(this, bubble(this, { x, y: 158, text, size: 22, spiky: true, tail: [this.dadX, 222] }).setDepth(44), 0.4);
+        const s = this.speech;
+        this.time.delayedCall(1700, () => s.destroy());
+        audioEngine.playDadWaveShout(text.replace('\n', ''), voice);
+    }
+
+    // ---------------- 丟飲料 ----------------
+    pose(key, sec) { this.dad.setTexture(key); this.poseTimer = sec; }
+
+    // delay：先舉手再出手；同一組的 flight 相同，所以落地節奏等於出手節奏
+    toss(targetX, type = 'cup', delay = 0) {
+        if (delay) return void this.time.delayedCall(delay * 1000, () => this.toss(targetX, type));
+        if (this.over) return;
+        const d = DRINKS[type];
+        const tx = Phaser.Math.Clamp(targetX, BALANCE.minX, BALANCE.maxX);
+        const ring = this.add.graphics({ x: tx, y: this.groundY }).setDepth(8);
+        const r = d.radius + BALANCE.playerHalf;
+        ring.fillStyle(hex(Art.C.red), 0.32).fillEllipse(0, 0, r * 2, r * 0.62);
+        ring.lineStyle(5, hex(Art.C.red), 1).strokeEllipse(0, 0, r * 2, r * 0.62);
+        const shot = {
+            d, tx, ring, t: 0, dur: BALANCE.flight(this.elapsed) * d.slow, x0: this.dadX + 48,
+            spr: art(this, this.dadX + 48, 320, d.key, 0.3), spin: Math.random() < 0.5 ? -1 : 1,
+            shade: this.add.ellipse(this.dadX, 490, 60, 14, INK, 0.25).setDepth(8)
         };
-        this.input.on('pointerup', release);
-        this.input.on('pointerupoutside', release);
-
-        const cancelInput = () => { this.dragPointerId = null; };
-        window.addEventListener('blur', cancelInput);
-        this.events.once('shutdown', () => {
-            window.removeEventListener('blur', cancelInput);
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        });
+        this.shots.push(shot);
+        this.pose('dad-throw', 0.2);
+        audioEngine.playThrowWhoosh();
+        this.moveShot(shot, 0);
     }
 
-    // ------------------------------------------------------------------
-    // 開場衝突演出：白衣男含糊喊我們在吃東西 → 男店員「蛤？」→ 暴怒丟飲料
-    // ------------------------------------------------------------------
-    playOpeningProvocation() {
-        // 0.15s: 白衣男含糊吼叫「唔⋯⋯我們在吃東西！」
-        this.time.delayedCall(150, () => {
-            if (this.isGameOver) return;
-            audioEngine.playEatMuffled();
-            this.showActorBubble(this.dadBubble, this.dadX, 206, '唔⋯⋯我們在吃東西！', {
-                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '15px', holdMs: 1200
-            });
-        });
-
-        // 1.50s: 聽不清的男店員回一聲「蛤？」
-        this.time.delayedCall(1500, () => {
-            if (this.isGameOver) return;
-            audioEngine.playHuhVoice();
-            this.showActorBubble(this.clerkBubble, this.clerkX, this.clerkY - 295, '「蛤？」', {
-                fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '26px', holdMs: 850
-            });
-        });
-
-        // 2.20s: 對方暴怒丟飲料！
-        this.time.delayedCall(2200, () => {
-            if (this.isGameOver) return;
-            audioEngine.playDadWaveShout('你蛤什麼蛤！給我吃飲料！', 'voice-dad-provoked-throw');
-            this.setDadThrowPose(0.45);
-            this.cameras.main.shake(180, 0.006);
-            this.showActorBubble(this.dadBubble, this.dadX, 206, '你蛤什麼蛤？！\n給我吃飲料！', {
-                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14px', holdMs: 1350
-            });
-
-            this.combatStarted = true;
-            this.spawnProjectile('tea', Phaser.Math.Clamp(this.clerkX, 120, GAME_W - 120));
-            this.time.delayedCall(3500, () => {
-                if (this.moveHint && this.moveHint.active) {
-                    this.tweens.add({ targets: this.moveHint, alpha: 0, duration: 500 });
-                }
-            });
-        });
+    moveShot(s, dt) {
+        s.t = Math.min(1, s.t + dt / s.dur);
+        const t = s.t, y1 = this.groundY - 100;
+        const x = Phaser.Math.Linear(s.x0, s.tx, t);
+        s.spr.setPosition(x, Phaser.Math.Linear(320, y1, t ** 1.25) - Math.sin(t * Math.PI) * 130)
+            .setScale(s.d.scale * (0.32 + 0.68 * t ** 1.3) / RENDER_SCALE).setDepth(10 + t * 14);
+        // 左右翻晃、不整圈轉，杯子上的 W 才不會倒過來
+        s.spr.rotation = s.spin * Math.sin(t * 9) * 0.85;
+        s.shade.setPosition(x, Phaser.Math.Linear(490, this.groundY, t)).setScale(0.4 + t);
+        s.ring.setScale(1.5 - 0.5 * t).setAlpha(0.25 + 0.75 * t);
     }
 
-    setDadThrowPose(sec = 0.24) {
-        this.dadThrowPoseTimer = Math.max(this.dadThrowPoseTimer, sec);
-        this.dadSpr.setTexture('dad-throw').setScale(this.dadThrowScale);
-    }
+    land(s) {
+        const gap = Math.abs(this.x - s.tx) - s.d.radius - BALANCE.playerHalf;
+        const hit = gap < 0 && this.invuln <= 0;
+        const py = hit ? this.groundY - 120 : this.groundY;
+        const splat = art(this, s.tx, py, 'splat', s.d.scale * 0.75).setDepth(hit ? 26 : 12).setAngle(Phaser.Math.Between(0, 360));
+        if (!hit) splat.scaleY *= 0.45;
+        this.tweens.add({ targets: splat, scaleX: splat.scaleX * 1.35, scaleY: splat.scaleY * 1.35, alpha: 0, delay: 70, duration: 240, onComplete: () => splat.destroy() });
+        this.drops.explode(hit ? 22 : 9, s.tx, py);
+        this.addPuddle(s);
+        [s.spr, s.ring, s.shade].forEach(o => o.destroy());
 
-    showWarnBanner(text, colorStr = '#ef4444') {
-        if (this.warnBanner && this.warnBanner.active) this.warnBanner.destroy();
-        const tag = addPillBadge(this, GAME_W / 2, 152, text, {
-            fill: hexColor(colorStr), color: '#ffffff', fontSize: '13.5px', padX: 16, padY: 6, borderColor: 0xfde047, borderAlpha: 0.9, depth: 38
-        });
-        tag.setScale(0.6).setAlpha(0);
-        this.tweens.add({ targets: tag, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
-        this.warnBanner = tag;
-        this.time.delayedCall(2100, () => {
-            if (!tag.active) return;
-            this.tweens.add({ targets: tag, alpha: 0, y: tag.y - 12, duration: 260, onComplete: () => tag.destroy() });
-        });
-    }
-
-    currentRamp() {
-        return 1 - Math.exp(-this.elapsed / 38);
-    }
-
-    currentMultiplier() {
-        return 1 + Math.floor(this.elapsed / 15) * 0.25;
-    }
-
-    // ------------------------------------------------------------------
-    // 投擲物與救援道具生成（無限加速：白色 W 紙杯飲料 + 救援乾毛巾）
-    // ------------------------------------------------------------------
-    spawnProjectile(type, targetX = null, speedMul = 1, angleSpread = 0) {
-        if (this.isGameOver) return;
-        const ramp = this.currentRamp();
-        const extraSpd = Math.min(320, Math.max(0, this.elapsed - 45) * 4.2);
-        const baseSpeed = (300 + 350 * ramp + extraSpd) * speedMul;
-        const aimChance = Math.min(0.86, 0.36 + 0.48 * ramp);
-
-        const startX = Phaser.Math.Clamp(this.dadX + Phaser.Math.Between(-26, 26), 70, GAME_W - 70);
-        const startY = 345;
-
-        let destX;
-        if (targetX !== null) {
-            destX = targetX;
-        } else if (Math.random() < aimChance) {
-            destX = this.clerkX + Phaser.Math.Between(-55, 55);
-        } else {
-            destX = Phaser.Math.Between(52, GAME_W - 52);
-        }
-        destX = Phaser.Math.Clamp(destX, 46, GAME_W - 46);
-
-        const isTowel = type === 'towel';
-        const shadow = this.add.ellipse(startX, startY + 26, 42, 14, 0x0f172a, 0.28).setDepth(9);
-        const spr = this.add.image(startX, startY, isTowel ? 'proj-towel' : 'proj-tea').setDepth(isTowel ? 13 : 12);
-
-        const baseScale = isTowel ? 0.27 : 0.28;
-        const endScale = baseScale * 1.38;
-        spr.setScale(baseScale);
-
-        let glow = null;
-        if (isTowel) {
-            glow = this.add.image(startX, startY, glowKey(this, 0x38bdf8)).setBlendMode(ADD).setScale(0.7).setAlpha(0.7).setDepth(11);
-        }
-
-        const dx = destX - startX;
-        const dy = (this.clerkY - 40) - startY;
-        const baseAngle = Math.atan2(dy, dx) + angleSpread;
-        const vx = Math.cos(baseAngle) * baseSpeed;
-        const vy = Math.sin(baseAngle) * baseSpeed;
-
-        if (!isTowel) {
-            this.setDadThrowPose(0.22);
-            audioEngine.playThrowWhoosh();
-        }
-
-        const dmg = this.shift.hitDamage + Math.min(8, Math.floor(this.elapsed / 30) * 2);
-        const hitbox = { rx: 25, ry: 28, dmg };
-
-        this.projectiles.push({
-            type: isTowel ? 'towel' : 'tea',
-            spr,
-            shadow,
-            glow,
-            x: startX,
-            y: startY,
-            vx,
-            vy,
-            baseScale,
-            endScale,
-            rotSpeed: isTowel ? 0.9 : Phaser.Math.FloatBetween(-4.2, 4.2),
-            rx: hitbox.rx,
-            ry: hitbox.ry,
-            dmg: hitbox.dmg,
-            grazed: false,
-            isTowel
-        });
-    }
-
-    triggerRageWave(kind) {
-        if (this.isGameOver) return;
-        const def = RAGE_WAVES[kind] || RAGE_WAVES.trash_ban;
-        audioEngine.playDadWaveShout(def.shout, def.voiceKey || 'voice-dad-ban-bins');
-        this.showActorBubble(this.dadBubble, this.dadX, 206, def.shout, {
-            fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14.5px', holdMs: 1350
-        });
-
-        const waveBonus = Math.min(4, Math.floor(this.elapsed / 24));
-        if (kind === 'trash_ban') {
-            const count = 4 + waveBonus;
-            const spread = 0.56;
-            for (let i = 0; i < count; i++) {
-                const a = -spread / 2 + (spread * i) / Math.max(1, count - 1);
-                this.spawnProjectile('tea', this.clerkX, 1.0, a);
-            }
-        } else if (kind === 'double_volley') {
-            const shots = 4 + waveBonus;
-            for (let i = 0; i < shots; i++) {
-                this.time.delayedCall(i * 145, () => {
-                    if (!this.isGameOver) {
-                        this.spawnProjectile('tea', this.clerkX + (i % 2 === 0 ? -42 : 42), 1.08, 0);
-                    }
-                });
-            }
-        } else {
-            const burst = 5 + waveBonus;
-            for (let i = 0; i < burst; i++) {
-                this.time.delayedCall(i * 115, () => {
-                    if (!this.isGameOver) {
-                        this.spawnProjectile('tea', null, 1.14, 0);
-                    }
-                });
-            }
-        }
-    }
-
-    handleHit(proj) {
-        if (this.isGameOver) return;
-        this.hitCount++;
-        this.combo = 0;
-        this.hp = Math.max(0, this.hp - proj.dmg);
-        this.invulnTimer = 0.95;
-
-        this.clerkSpr.setTexture('clerk-back-soaked').setScale(this.clerkSoakedScale);
-
-        let line = '好冰！等一下！';
-        try { line = audioEngine.playClerkHitShout() || line; } catch (_) {}
-        this.showActorBubble(this.clerkBubble, this.clerkX, this.clerkY - 295, line, {
-            fill: 0xffffff, color: '#991b1b', stroke: 0xef4444, fontSize: '14px', holdMs: 1150
-        });
-
-        this.cameras.main.shake(320, 0.016);
-        this.teaSplashEmitter.explode(22, this.clerkX, this.clerkY - 150);
-        this.iceSplashEmitter.explode(10, this.clerkX, this.clerkY - 150);
-
-        this.teaVignette.setAlpha(0.95);
-        this.tweens.add({ targets: this.teaVignette, alpha: 0, duration: 760, ease: 'Quad.easeOut' });
-        this.flashRect.setAlpha(0.28);
-        this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 240 });
-
-        this.tweens.killTweensOf(this.cutinCard);
-        this.cutinCard.setAlpha(1).setX(GAME_W + 100);
-        this.tweens.add({
-            targets: this.cutinCard,
-            x: GAME_W - 118,
-            duration: 180,
-            ease: 'Back.easeOut',
-            onComplete: () => {
-                if (!this.isGameOver && this.cutinCard && this.cutinCard.active) {
-                    this.tweens.add({ targets: this.cutinCard, alpha: 0, delay: 560, duration: 220 });
-                }
-            }
-        });
-
-        this.spawnFloatingPill(this.clerkX, this.clerkY - 255, `-${proj.dmg} HP`, '#fca5a5', 0x7f1d1d);
-        this.updateHPBar();
-
-        if (this.hp <= 0) {
-            this.endShift(false);
-        }
-    }
-
-    handleNearMiss(proj) {
-        if (this.isGameOver) return;
-        proj.grazed = true;
-        this.nearMissCount++;
+        if (hit) return this.hurt(s.d);
+        if (gap < 0) return; // 無敵時間內：不扣血也不算閃過
+        audioEngine.playNoise({ dur: 0.12, freq: 900, freqEnd: 300, vol: 0.07 });
+        this.dodged++;
         this.combo++;
-        if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-
-        const pts = Math.round(80 * this.currentMultiplier() * (1 + Math.min(2, this.combo * 0.1)));
+        const close = gap < BALANCE.nearMiss;
+        const pts = (close ? 60 : 25) + Math.min(this.combo, 20) * 2;
         this.score += pts;
-        audioEngine.playNearMiss();
-        this.sparkEmitter.explode(10, (this.clerkX + proj.x) / 2, this.clerkY - 110);
-
-        // 節流並偏移到人物外側顯示，絕不遮住背對著的男店員本體
-        if (this.elapsed - this.lastNearMissAt >= 0.28) {
-            this.lastNearMissAt = this.elapsed;
-            const side = proj.x >= this.clerkX ? 1 : -1;
-            const laneOffset = (this.nearMissCount % 3) * 32;
-            const fx = Phaser.Math.Clamp(this.clerkX + side * 88, 78, GAME_W - 78);
-            const fy = this.clerkY - 210 - laneOffset;
-            this.spawnFloatingPill(fx, fy, `⚡ 擦身 +${pts}`, '#7dd3fc', 0x0f172a);
+        if (close) {
+            this.near++;
+            audioEngine.playNearMiss();
+            this.toast(this.x + (this.x < s.tx ? -70 : 70), this.groundY - 190, `驚險 +${pts}`, Art.C.yellow);
         }
+        this.countText.setText(`閃過 ${this.dodged} 杯`);
     }
 
-    handleTowelPickup() {
-        if (this.isGameOver) return;
-        const heal = 14;
-        this.hp = Math.min(this.maxHp, this.hp + heal);
-        const pts = Math.round(250 * this.currentMultiplier());
-        this.score += pts;
-        audioEngine.playPickupTowel();
-        this.sparkEmitter.explode(16, this.clerkX, this.clerkY - 120);
-        this.spawnFloatingPill(this.clerkX, this.clerkY - 255, `🧼 擦乾 +${heal} HP`, '#86efac', 0x14532d);
-        this.updateHPBar();
+    addPuddle(s) {
+        const p = art(this, s.tx, this.groundY + Phaser.Math.Between(4, 40), 'puddle', s.d.scale * 0.85).setDepth(5);
+        this.puddles.push(p);
+        if (this.puddles.length > 9) this.puddles.shift().destroy();
     }
 
-    spawnFloatingPill(x, y, msg, color = '#ffc72c', bgHex = 0x0f172a) {
-        const cx = Phaser.Math.Clamp(x, 76, GAME_W - 76);
-        const txt = this.add.text(0, 0, msg, {
-            fontFamily: FONT_UI, fontSize: '13.5px', fontStyle: 'bold', color
-        }).setOrigin(0.5);
-        const pw = txt.width + 18;
-        const ph = txt.height + 8;
-        const bg = this.add.graphics();
-        bg.fillStyle(bgHex, 0.82).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
-        bg.lineStyle(1, 0xffffff, 0.25).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+    hurt(d) {
+        this.hp = Math.max(0, this.hp - d.dmg);
+        this.combo = 0;
+        this.invuln = BALANCE.invuln;
+        this.clerk.setTexture('clerk-hit');
+        const line = audioEngine.playClerkHitShout();
+        this.toast(this.x, this.groundY - 236, line, '#ffffff', 25);
+        this.cameras.main.shake(260, 0.014);
+        this.focus.setAlpha(1);
+        this.tweens.add({ targets: this.focus, alpha: 0, duration: 420 });
 
-        const pill = this.add.container(cx, y, [bg, txt]).setDepth(34).setScale(0.75);
-        this.tweens.add({ targets: pill, scale: 1, duration: 110, ease: 'Back.easeOut' });
-        this.tweens.add({ targets: pill, y: y - 42, alpha: 0, duration: 680, onComplete: () => pill.destroy() });
+        const k = this.hp / BALANCE.maxHp;
+        this.hpBar.width = 376 * k;
+        this.hpBar.setFillStyle(hex(k > 0.5 ? '#58b947' : k > 0.25 ? Art.C.yellow : Art.C.red));
+        this.tweens.add({ targets: this.hpLag, width: 376 * k, delay: 200, duration: 300 });
+        if (this.hp <= 0) this.finish();
     }
 
-    updateHPBar() {
-        const ratio = Phaser.Math.Clamp(this.hp / this.maxHp, 0, 1);
-        this.tweens.add({
-            targets: this.hpFill,
-            width: Math.max(0, (this.hpBarW - 4) * ratio),
-            duration: 140
-        });
-        const col = ratio > 0.55 ? 0x22c55e : (ratio > 0.28 ? 0xf59e0b : 0xef4444);
-        this.hpFill.setFillStyle(col, 1);
-        this.hpTxt.setText(`${Math.ceil(this.hp)} / ${this.maxHp}`);
+    // ---------------- 出招節奏 ----------------
+    startWave() {
+        const w = WAVES[this.waveIdx++ % WAVES.length];
+        const level = Math.min(3, Math.floor(this.elapsed / 25));
+        this.shout(w.shout, w.voice);
+        this.pose('dad-wind', 0.6);
+        this.toast(GAME_W / 2, 560, w.tip, '#ffffff', 34);
+        const lead = 0.6;
+        let span;
+        if (w.kind === 'wall') {
+            // 整排同時落下，缺口一定在跑得到的距離內
+            const lanes = [56, 142, 228, 312, 398, 484];
+            const near = lanes.map((x, i) => i).filter(i => Math.abs(lanes[i] - this.x) < 230);
+            const rows = level >= 2 ? 2 : 1;
+            let gap = Phaser.Utils.Array.GetRandom(near);
+            for (let r = 0; r < rows; r++) {
+                const safe = gap;
+                lanes.forEach((x, i) => { if (i !== safe) this.toss(x, 'cup', lead + r * 0.75); });
+                gap = Phaser.Math.Clamp(gap + (gap < 3 ? 1 : -1), 0, 5);
+            }
+            span = rows * 0.75;
+        } else if (w.kind === 'sweep') {
+            const lanes = [56, 142, 228, 312, 398, 484];
+            if (this.x > GAME_W / 2) lanes.reverse();
+            const step = 0.24 - level * 0.02;
+            lanes.forEach((x, i) => this.toss(x, 'cup', lead + i * step));
+            span = lanes.length * step;
+        } else {
+            const n = 6 + level * 2;
+            for (let i = 0; i < n; i++) this.time.delayedCall((lead + i * 0.2) * 1000, () => this.toss(this.x));
+            span = n * 0.2;
+        }
+        this.waveBusy = lead + span + 0.7;
+        this.waveAt = this.elapsed + this.waveBusy + BALANCE.waveGap(this.elapsed);
+    }
+
+    throwOne() {
+        const r = Math.random();
+        const lead = this.velX * 0.35;
+        if (this.elapsed > 12 && r < 0.18) this.toss(this.x, 'big');
+        else if (r < 0.72) this.toss(this.x + lead + Phaser.Math.Between(-24, 24));
+        else this.toss(Phaser.Math.Between(BALANCE.minX, BALANCE.maxX));
+        if (this.elapsed > 20 && Math.random() < 0.3) this.toss(this.x + (Math.random() < 0.5 ? -120 : 120), 'cup', 0.12);
     }
 
     update(time, delta) {
-        if (this.isGameOver) return;
         const dt = Math.min(delta, 50) / 1000;
+        if (this.over) return;
 
-        const moveSpd = 500;
-        if (this.keys.LEFT?.isDown || this.keys.A?.isDown) {
-            this.clerkX = Phaser.Math.Clamp(this.clerkX - moveSpd * dt, 56, GAME_W - 56);
-        }
-        if (this.keys.RIGHT?.isDown || this.keys.D?.isDown) {
-            this.clerkX = Phaser.Math.Clamp(this.clerkX + moveSpd * dt, 56, GAME_W - 56);
-        }
+        const dir = (this.keys.RIGHT?.isDown || this.keys.D?.isDown ? 1 : 0) - (this.keys.LEFT?.isDown || this.keys.A?.isDown ? 1 : 0);
+        if (dir) this.moveTo(this.x + dir * BALANCE.playerSpeed * dt);
+        this.velX = Phaser.Math.Linear(this.velX, (this.x - this.prevX) / Math.max(dt, 0.001), 0.25);
+        this.prevX = this.x;
+        this.drawClerk(dt, time);
 
-        const vx = (this.clerkX - this.clerkPrevX) / Math.max(0.001, dt);
-        this.clerkPrevX = this.clerkX;
-        this.clerkSpr.x = this.clerkX;
-        this.clerkShadow.x = this.clerkX;
-        const targetAngle = Phaser.Math.Clamp(vx * 0.015, -7, 7);
-        this.clerkSpr.angle = Phaser.Math.Linear(this.clerkSpr.angle, targetAngle, 0.25);
-
-        if (this.invulnTimer > 0) {
-            this.invulnTimer -= dt;
-            this.clerkSpr.setAlpha(Math.sin(time * 0.03) > 0 ? 1 : 0.48);
-            if (this.invulnTimer <= 0) {
-                this.clerkSpr.setAlpha(1).setTexture('clerk-back-dodge').setScale(this.clerkDodgeScale);
-            }
-        }
-
-        if (this.dadThrowPoseTimer > 0) {
-            this.dadThrowPoseTimer -= dt;
-            if (this.dadThrowPoseTimer <= 0) {
-                this.dadSpr.setTexture('dad-idle').setScale(this.dadIdleScale);
-            }
-        }
-
-        if (!this.combatStarted) return;
-
-        this.elapsed += dt;
-        const ramp = this.currentRamp();
-        const mult = this.currentMultiplier();
-        this.timeTxt.setText(`⏱️ ${this.elapsed.toFixed(1)}s`);
-        this.shiftProgFill.width = (GAME_W - 260) * Phaser.Math.Clamp(0.12 + ramp * 0.88, 0, 1);
-
-        audioEngine.setIntensity(0.28 + ramp * 0.72);
-
-        const stInfo = angerStageFor(this.elapsed);
-        if (stInfo.idx !== this.stageIdx) {
-            this.stageIdx = stInfo.idx;
-            const st = stInfo.stage;
-            this.stageBadge.destroy();
-            this.stageBadge = addPillBadge(this, GAME_W / 2 - 6, 74, st.label, {
-                fill: hexColor(st.color), color: '#ffffff', fontSize: '11.5px', padX: 11, padY: 4, depth: 42
-            });
-            this.showWarnBanner(`⚠️ 怒氣升級：${st.label}（加速！積分 x${mult.toFixed(2)}）`, st.color);
-        }
-
-        this.score += (48 * mult) * dt;
-
-        if (Math.abs(this.dadTargetX - this.dadX) < 12) {
-            this.dadTargetX = Phaser.Math.Between(105, GAME_W - 105);
-        }
-        const dadMoveSpeed = 140 + ramp * 165;
-        this.dadX = Phaser.Math.Linear(this.dadX, this.dadTargetX, Math.min(1, (dadMoveSpeed * dt) / Math.max(1, Math.abs(this.dadTargetX - this.dadX))));
-        this.dadSpr.x = this.dadX;
+        if (this.poseTimer > 0 && (this.poseTimer -= dt) <= 0) this.dad.setTexture('dad-idle');
+        this.dadX = GAME_W / 2 + Math.sin(this.elapsed * (0.7 + this.anger * 0.12)) * 96;
+        this.dad.setPosition(this.dadX, 490 + Math.sin(time * 0.012) * 2);
         this.dadShadow.x = this.dadX;
 
-        if (this.nextWaveState === 'pending' && this.elapsed >= this.nextWaveAt - EVENT_WARN) {
-            this.nextWaveState = 'warn';
-            if (this.elapsed >= 32 && Math.random() < 0.52) {
-                this.nextWaveKind = 'frenzy';
-            } else {
-                const pool = this.waveIdx % 2 === 0 ? 'trash_ban' : 'double_volley';
-                this.nextWaveKind = pool;
-            }
-            audioEngine.playWarnAlert();
-            this.showWarnBanner(RAGE_WAVES[this.nextWaveKind].banner, RAGE_WAVES[this.nextWaveKind].color);
-        }
-        if (this.nextWaveState === 'warn' && this.elapsed >= this.nextWaveAt) {
-            this.nextWaveState = 'pending';
-            this.waveIdx++;
-            const gap = Math.max(3.2, 7.2 - 3.6 * ramp) * Phaser.Math.FloatBetween(0.84, 1.15);
-            this.nextWaveAt = this.elapsed + gap;
-            this.triggerRageWave(this.nextWaveKind);
+        if (!this.running) return;
+        this.elapsed += dt;
+        this.score += dt * 10;
+        audioEngine.setIntensity(Math.min(1, 0.3 + this.elapsed / 70));
+        const next = ANGER[this.anger + 1];
+        if (next && this.elapsed >= next.at) {
+            this.anger++;
+            this.toast(GAME_W / 2, 620, `怒氣上升：${next.label}`, Art.C.yellow, 28);
         }
 
-        this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0) {
-            const baseInterval = Math.max(0.15, 0.78 - 0.57 * ramp);
-            this.spawnTimer = baseInterval * Phaser.Math.FloatBetween(0.78, 1.12);
-            this.spawnProjectile('tea');
-            if (this.elapsed >= 28 && Math.random() < Math.min(0.45, (this.elapsed - 24) * 0.008)) {
-                this.spawnProjectile('tea', null, 1.06, Phaser.Math.FloatBetween(-0.14, 0.14));
-            }
+        if (this.waveBusy > 0) this.waveBusy -= dt;
+        else if (this.elapsed >= this.waveAt) this.startWave();
+        else if ((this.throwTimer -= dt) <= 0) {
+            this.throwTimer = BALANCE.interval(this.elapsed) * Phaser.Math.FloatBetween(0.8, 1.2);
+            this.throwOne();
         }
 
-        this.towelTimer -= dt;
-        if (this.towelTimer <= 0) {
-            this.towelTimer = this.shift.towelInterval;
-            this.spawnProjectile('towel', Phaser.Math.Between(90, GAME_W - 90), 0.62, 0);
-        }
-
-        const clerkHitY = this.clerkY - 128;
-        for (let i = this.projectiles.length - 1; i >= 0; i--) {
-            const p = this.projectiles[i];
-            if (!p || !p.spr || !p.spr.active) continue;
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            p.spr.setPosition(p.x, p.y);
-            p.spr.rotation += p.rotSpeed * dt;
-
-            const tDepth = Phaser.Math.Clamp((p.y - 345) / 520, 0, 1);
-            const curScale = Phaser.Math.Linear(p.baseScale, p.endScale, tDepth);
-            p.spr.setScale(curScale);
-            p.shadow.setPosition(p.x, p.y + 36).setScale(0.7 + tDepth * 0.45);
-            if (p.glow) p.glow.setPosition(p.x, p.y);
-
-            const dx = Math.abs(p.x - this.clerkX);
-            const dy = Math.abs(p.y - clerkHitY);
-
-            if (p.isTowel) {
-                if (dx < 52 && dy < 84) {
-                    this.destroyProjectile(i);
-                    this.handleTowelPickup();
-                    continue;
-                }
-            } else {
-                const hitW = p.rx + 32;
-                const hitH = p.ry + 58;
-                if (this.invulnTimer <= 0 && dx < hitW && dy < hitH) {
-                    this.destroyProjectile(i);
-                    this.handleHit(p);
-                    if (this.isGameOver) return;
-                    continue;
-                }
-                if (!p.grazed && dx < hitW + 34 && dy < hitH + 26) {
-                    this.handleNearMiss(p);
-                }
-            }
-
-            if (p.y > GAME_H + 70 || p.x < -80 || p.x > GAME_W + 80) {
-                if (!p.isTowel) {
-                    this.dodgedCount++;
-                    this.combo++;
-                    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
-                    const mult = 1 + Math.min(2, this.combo * 0.05);
-                    this.score += 32 * this.currentMultiplier() * mult;
-                }
-                this.destroyProjectile(i);
-            }
-        }
-
-        this.scoreTxt.setText(Math.floor(this.score).toLocaleString());
-        const spdRatio = 1 + this.currentRamp() * 1.4;
-        this.comboTxt.setText(this.combo >= 3
-            ? `🔥 閃避連擊 x${this.combo}（流速 x${spdRatio.toFixed(1)}）`
-            : `流速 x${spdRatio.toFixed(1)} · 分數 x${this.currentMultiplier().toFixed(2)}`);
+        // 同一格內可能多杯同時落地，先更新再逐一結算
+        this.shots.forEach(s => this.moveShot(s, dt));
+        const landed = this.shots.filter(s => s.t >= 1);
+        this.shots = this.shots.filter(s => s.t < 1);
+        for (const s of landed) { this.land(s); if (this.over) return; }
+        this.scoreText.setText(Math.floor(this.score).toLocaleString());
     }
 
-    destroyProjectile(idx) {
-        const p = this.projectiles[idx];
-        if (!p) return;
-        p.spr.destroy();
-        p.shadow.destroy();
-        if (p.glow) p.glow.destroy();
-        this.projectiles.splice(idx, 1);
+    drawClerk(dt, time) {
+        const moving = Math.abs(this.velX) > 40;
+        this.stepTime += dt * (moving ? 11 : 0);
+        if (this.invuln > 0) {
+            this.invuln -= dt;
+            this.clerk.setAlpha(Math.sin(time * 0.04) > -0.2 ? 1 : 0.45);
+        } else {
+            const step = Math.floor(this.stepTime) % 4;
+            this.clerk.setAlpha(1).setTexture(moving && step % 2 ? 'clerk-1' : 'clerk-0').setFlipX(step === 3);
+        }
+        this.clerk.setPosition(this.x, this.groundY + 6 - (moving ? Math.abs(Math.sin(this.stepTime * 1.57)) * 7 : 0));
+        this.clerk.angle = Phaser.Math.Clamp(this.velX * 0.016, -11, 11);
+        this.shadow.x = this.x;
     }
 
-    endShift() {
-        if (this.isGameOver) return;
-        this.isGameOver = true;
-        this.combatStarted = false;
-        this.dragPointerId = null;
-        try { audioEngine.setIntensity(0.2); } catch (_) {}
+    finish() {
+        this.over = true;
+        this.shots.forEach(s => [s.spr, s.ring, s.shade].forEach(o => o.destroy()));
+        this.shots = [];
+        this.speech?.destroy();
+        const score = Math.floor(this.score);
+        this.scoreText.setText(score.toLocaleString());
+        const isBest = score > GAME_STATE.best;
+        if (isBest) { GAME_STATE.best = score; Store.set('best', score); }
+        GAME_STATE.last = { score, isBest, dodged: this.dodged, near: this.near, time: this.elapsed, rank: rankFor(score) };
 
-        for (let i = this.projectiles.length - 1; i >= 0; i--) {
-            this.destroyProjectile(i);
-        }
-
-        const finalScore = Math.floor(this.score);
-        const isNewRecord = saveHighScore(finalScore);
-        const rank = rankFor(finalScore);
-        const stInfo = angerStageFor(this.elapsed);
-
-        GAME_STATE.lastResult = {
-            score: finalScore,
-            survived: false,
-            isNewRecord,
-            shift: { ...ENDLESS_MODE, scoreMultiplier: this.currentMultiplier(), maxStageLabel: stInfo.stage.label },
-            rank,
-            elapsedText: this.elapsed.toFixed(1),
-            dodged: this.dodgedCount,
-            nearMisses: this.nearMissCount,
-            hits: this.hitCount,
-            maxCombo: this.maxCombo
-        };
-
-        try {
-            audioEngine.playGameOverSting();
-            this.cameras.main.shake(380, 0.02);
-            this.showWarnBanner('💦 血條歸零！50歲店經理連忙出來救場！', '#ef4444');
-        } catch (_) {}
-
-        let transitioned = false;
-        const goNext = () => {
-            if (transitioned) return;
-            transitioned = true;
-            if (this.scene && this.sys && this.sys.isActive()) {
-                this.scene.start('AftermathScene');
-            }
-        };
-
-        this.time.delayedCall(1180, () => {
-            if (this.cameras && this.cameras.main) {
-                this.cameras.main.once('camerafadeoutcomplete', goNext);
-                this.cameras.main.fadeOut(380, 15, 23, 42);
-            }
-            this.time.delayedCall(450, goNext);
-        });
+        this.clerk.setAlpha(1);
+        audioEngine.setIntensity(0.15);
+        audioEngine.playGameOverSting();
+        this.tweens.add({ targets: this.clerk, angle: this.x > GAME_W / 2 ? -88 : 88, y: this.groundY - 10, duration: 480, ease: 'Bounce.easeOut' });
+        const t = label(this, GAME_W / 2, 590, '全身濕透！', 72, '#ffffff', { stroke: Art.C.ink, strokeW: 18 }).setDepth(60).setAngle(-6);
+        pop(this, t, 2, 260);
+        this.time.delayedCall(1700, () => this.scene.start('EndingScene'));
     }
 }

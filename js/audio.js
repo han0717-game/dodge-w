@@ -22,9 +22,7 @@ const VOICE_FILES = {
     'voice-clerk-hit-1': './audio/clerk_hit_1.mp3',
     'voice-clerk-hit-2': './audio/clerk_hit_2.mp3',
     'voice-clerk-hit-3': './audio/clerk_hit_3.mp3',
-    'voice-manager-sorry': './audio/manager_sorry.mp3',
-    'voice-news-anchor': './audio/news_anchor.mp3',
-    'voice-police-summons': './audio/police_summons.mp3'
+    'voice-manager-sorry': './audio/manager_sorry.mp3'
 };
 
 class FastFoodAudioEngine {
@@ -287,7 +285,7 @@ class FastFoodAudioEngine {
         this.playTone({ freq: 1046.5, dur: 0.24, type: 'triangle', vol: 0.14, delay: 0.11 });
     }
 
-    // 父親口齒不清大聲叫罵：「唔⋯⋯我們在吃東西！」
+    // 父親大聲叫罵：「我們在吃東西！」
     playEatMuffled() {
         this.init();
         this.playTone({ freq: 175, freqEnd: 90, dur: 0.25, type: 'sawtooth', vol: 0.14 });
@@ -375,15 +373,11 @@ class FastFoodAudioEngine {
         });
     }
 
-    // 後續：新聞播報員＆警方通知到案說明
-    playNewsAnchor() {
+    // 新聞快報截圖頁面純視覺呈現（不念稿），僅播放輕巧電視快報雙音提示
+    playNewsChime() {
         this.init();
-        this.playVoiceFile('voice-news-anchor', '後續最新消息，這名白衣男子因暴怒丟飲料畫面登上新聞版面，警方已通知他到案說明。', 'news', 0.98);
-    }
-
-    playPoliceSummons() {
-        this.init();
-        this.playVoiceFile('voice-police-summons', '先生，請你到派出所配合做筆錄，到案說明！', 'police', 1.0);
+        this.playTone({ freq: 880, dur: 0.08, type: 'triangle', vol: 0.065 });
+        this.playTone({ freq: 1174.66, dur: 0.14, type: 'triangle', vol: 0.075, delay: 0.09 });
     }
 }
 

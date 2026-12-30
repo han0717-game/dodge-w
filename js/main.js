@@ -272,13 +272,13 @@ function bootGame() {
         parent: 'phaser-container',
         width: GAME_W * RENDER_SCALE,
         height: GAME_H * RENDER_SCALE,
-        backgroundColor: '#0f172a',
+        backgroundColor: '#1d1a26',
         disableContextMenu: true,
         scale: {
             mode: Phaser.Scale.FIT,
             autoCenter: Phaser.Scale.CENTER_BOTH
         },
-        scene: [BootScene, CoverScene, StoryScene, PlayScene, AftermathScene, NewsScene, ResultScene]
+        scene: [BootScene, CoverScene, StoryScene, PlayScene, EndingScene, ResultScene]
     };
 
     phaserGame = new Phaser.Game(config);

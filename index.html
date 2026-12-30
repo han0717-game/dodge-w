@@ -6,14 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>閃躲吧！W - 速食店生存戰 | Dodge! W: Fast Food Survival</title>
     <meta name="description"
-        content="閃躲吧！W（速食店生存戰）：父女倆在垃圾桶旁吃東西，男店員清潔垃圾桶回了一聲「蛤？」（ㄏㄚˊ）引發白衣男暴怒狂丟白色 W 紙杯飲料！無限加速閃躲直到耐濕度歸零，後續還上新聞到案說明！">
+        content="閃躲吧！W：清個垃圾桶、回了一聲「蛤？」，飲料就飛過來了！左右閃躲，撐到血條歸零為止的漫畫風網頁小遊戲。（虛構搞笑作品）">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="閃躲吧！W - 速食店生存戰">
     <meta property="og:title" content="閃躲吧！W - 速食店生存戰 | Dodge! W">
-    <meta property="og:description" content="父女在垃圾桶旁吃東西、男店員清垃圾回一聲「蛤？」遭暴怒狂丟白色 W 紙杯飲料！無限加速閃躲直到血條歸零！">
+    <meta property="og:description" content="只是回了一聲「蛤？」，飲料就飛過來了！你能閃過幾杯？">
     <meta property="og:locale" content="zh_TW">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#1d1a26">
     <!-- 分頁小圖示：W 記檸檬紅茶杯 -->
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23c8102e'/><path d='M54 8 L62 8 L56 28 L48 28 Z' fill='%23ffffff'/><rect x='24' y='24' width='52' height='10' rx='4' fill='%23f8fafc'/><polygon points='28,34 72,34 65,88 35,88' fill='%23b45309' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/><circle cx='50' cy='50' r='13' fill='%23fde047'/><text x='50' y='77' text-anchor='middle' fill='%23ffc72c' font-size='22' font-weight='900' font-family='Arial Black, sans-serif'>W</text></svg>">
@@ -26,7 +26,7 @@
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
         rel="stylesheet">
     <script>
-        window.APP_VERSION = '5.2.0';
+        window.APP_VERSION = '6.0.0';
 
         window.withVersion = function (url) {
             if (location.protocol === 'file:') return url;
@@ -71,15 +71,13 @@
         loadVersioned([
             './js/data.js',
             './js/audio.js',
-            './js/realistic-art.js',
-            './js/fx.js',
+            './js/art.js',
+            './js/ui.js',
             './js/share.js',
             './js/scenes/boot-scene.js',
             './js/scenes/cover-scene.js',
-            './js/scenes/story-scene.js',
+            './js/scenes/comic-scene.js',
             './js/scenes/play-scene.js',
-            './js/scenes/aftermath-scene.js',
-            './js/scenes/news-scene.js',
             './js/scenes/result-scene.js',
             './js/main.js'
         ]);

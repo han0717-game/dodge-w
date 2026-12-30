@@ -1,7 +1,7 @@
 @layer reset, base, components;
 
 :root {
-    --bg-deep: #0f172a;
+    --bg-deep: #1d1a26;
     --bg-mid: #1e293b;
     --brand-red: #c8102e;
     --brand-gold: #ffc72c;
@@ -78,8 +78,8 @@
         justify-content: center;
         overflow: hidden;
         background:
-            radial-gradient(circle at 50% 20%, rgba(200, 16, 46, 0.16) 0%, transparent 55%),
-            radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+            radial-gradient(circle, rgba(247, 189, 43, 0.1) 2px, transparent 2.5px) 0 0 / 16px 16px,
+            #1d1a26;
     }
 
     #phaser-container {
