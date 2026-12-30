@@ -272,7 +272,7 @@ function bootGame() {
         parent: 'phaser-container',
         width: GAME_W * RENDER_SCALE,
         height: GAME_H * RENDER_SCALE,
-        backgroundColor: '#1d1a26',
+        backgroundColor: '#0f172a',
         disableContextMenu: true,
         scale: {
             mode: Phaser.Scale.FIT,

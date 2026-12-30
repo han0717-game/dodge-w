@@ -1,27 +1,26 @@
 /** 把成績畫成 1080x1350 的戰績圖：手機開分享選單，電腦直接下載 */
 const Share = {
     render(scene, r) {
-        const { C } = Art;
         const cv = document.createElement('canvas');
         cv.width = 1080; cv.height = 1350;
         const g = cv.getContext('2d');
-        const pic = key => scene.textures.get(key).getSourceImage();
-        const text = (s, x, y, size, fill, stroke = 0) => {
+        const text = (s, x, y, size, fill) => {
             g.font = `900 ${size}px ${FONT}`;
-            g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-            if (stroke) { g.lineWidth = stroke; g.strokeStyle = C.ink; g.strokeText(s, x, y); }
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.shadowColor = 'rgba(2,6,23,0.8)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
             g.fillStyle = fill; g.fillText(s, x, y);
+            g.shadowColor = 'transparent';
         };
-        g.drawImage(pic('cover-bg'), 0, -140, 1080, 1920);
-        g.drawImage(pic('dad-throw'), 520, 190, 520, 682);
-        g.drawImage(pic('clerk-hit'), 70, 270, 420, 614);
-        text('閃躲吧！W', 540, 120, 130, '#ffffff', 30);
-        g.fillStyle = C.ink; g.beginPath(); g.roundRect(72, 842, 960, 440, 30); g.fill();
-        g.fillStyle = C.cream; g.strokeStyle = C.ink; g.lineWidth = 12;
-        g.beginPath(); g.roundRect(60, 830, 960, 440, 30); g.fill(); g.stroke();
-        text(r.rank.title, 540, 905, 66, C.ink);
-        text(r.score.toLocaleString(), 540, 1050, 170, C.red);
-        text(`撐了 ${r.time.toFixed(1)} 秒　閃過 ${r.dodged} 杯　驚險 ${r.near} 次`, 540, 1195, 42, C.ink);
+        g.drawImage(scene.textures.get('throw').getSourceImage(), 0, -300, 1080, 1920);
+        const shade = g.createLinearGradient(0, 0, 0, 1350);
+        [[0, 0.75], [0.2, 0], [0.5, 0], [0.75, 0.9], [1, 0.95]].forEach(([p, o]) => shade.addColorStop(p, `rgba(15,23,42,${o})`));
+        g.fillStyle = shade; g.fillRect(0, 0, 1080, 1350);
+        text('閃躲吧！W', 540, 95, 104, '#ffc72c');
+        g.fillStyle = 'rgba(15,23,42,0.9)'; g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 3;
+        g.beginPath(); g.roundRect(50, 860, 980, 440, 44); g.fill(); g.stroke();
+        text(r.rank.title, 540, 935, 62, '#f8fafc');
+        text(r.score.toLocaleString(), 540, 1075, 170, '#ffc72c');
+        text(`撐了 ${r.time.toFixed(1)} 秒　閃過 ${r.dodged} 杯　驚險 ${r.near} 次`, 540, 1220, 42, '#e2e8f0');
         return cv;
     },
 

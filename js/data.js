@@ -2,7 +2,7 @@
 const GAME_W = 540;
 const GAME_H = 960;
 const RENDER_SCALE = 2;
-const FONT = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+const FONT = '"Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
 const BALANCE = {
     maxHp: 100,
@@ -19,8 +19,8 @@ const BALANCE = {
 };
 
 const DRINKS = {
-    cup: { key: 'cup', radius: 26, dmg: 14, scale: 0.95, slow: 1 },
-    big: { key: 'cup-big', radius: 58, dmg: 24, scale: 1.55, slow: 1.25 }
+    cup: { key: 'tea', radius: 26, dmg: 14, height: 118, slow: 1 },
+    big: { key: 'tea', radius: 58, dmg: 24, height: 190, slow: 1.25 }
 };
 
 const ANGER = [
@@ -33,34 +33,53 @@ const ANGER = [
 
 // 大招輪流出：畫面字幕要跟音檔念的一樣
 const WAVES = [
-    { kind: 'wall', shout: '兩個垃圾桶都\n別再那邊用！', voice: 'voice-dad-ban-bins', tip: '找缺口！' },
-    { kind: 'sweep', shout: '很臭耶！\n我們在吃東西！', voice: 'voice-dad-burger-throw', tip: '整排掃過來！' },
-    { kind: 'rapid', shout: '你蛤什麼蛤？！\n給我吃飲料！', voice: 'voice-dad-provoked-throw', tip: '一直跑別停！' }
+    { kind: 'wall', shout: '兩個垃圾桶都別再那邊用！', voice: 'voice-dad-ban-bins', tip: '找缺口！' },
+    { kind: 'sweep', shout: '很臭耶！我們在吃東西！', voice: 'voice-dad-burger-throw', tip: '整排掃過來！' },
+    { kind: 'rapid', shout: '你蛤什麼蛤？！給我吃飲料！', voice: 'voice-dad-provoked-throw', tip: '一直跑別停！' }
 ];
 
-// 漫畫分鏡（bubbles 座標是整頁座標）
-const STORY_PANELS = [
-    { img: 'story-1', x: 16, y: 66, w: 508, h: 220, captionBottom: true, caption: '某天，一對父女在速食店吃飯' },
-    { img: 'story-2', x: 16, y: 298, w: 248, h: 230, caption: '店員來整理垃圾桶' },
+/**
+ * 劇情頁。bubble 的 x、y 是對話框中心，tailX 是尾巴相對中心的位移；
+ * hold 有值的頁面會自動翻頁（毫秒）
+ */
+const STORY_PAGES = [
     {
-        img: 'story-3', x: 276, y: 298, w: 248, h: 230, voice: 'playEatMuffled', shake: true,
-        bubble: { x: 400, y: 334, text: '我們在吃東西！', size: 22, spiky: true, tail: [396, 384] }
+        img: 'story1', focus: { x: 240, y: 480 }, title: '第一章：父女倆在吃飯',
+        text: '晚餐時間的速食店，\n一名白衣男子帶著女兒，\n在垃圾桶旁的座位吃飯。'
     },
     {
-        img: 'story-4', x: 16, y: 540, w: 508, h: 300, voice: 'playHuhVoice', caption: '店員沒聽清楚……',
-        bubble: { x: 132, y: 672, text: '蛤？', sub: 'ㄏㄚˊ', size: 62, tail: [262, 730] }
+        img: 'story2', focus: { x: 270, y: 340 }, title: '第二章：店員來整理垃圾桶',
+        text: '值班的男店員走了過來，\n低頭整理旁邊的兩個垃圾桶……'
+    },
+    {
+        img: 'story3', focus: { x: 270, y: 300 }, title: '第三章：「我們在吃東西！」', hot: true,
+        text: '白衣男子當場不爽，兇了店員一句：\n「我們在吃東西！」',
+        voice: 'playEatMuffled', shake: true,
+        bubble: { x: 270, y: 150, text: '💢「我們在吃東西！」', size: 25, angry: true, tailX: 0 }
+    },
+    {
+        img: 'story4', focus: { x: 280, y: 420 }, title: '第四章：那一聲「蛤？」', hot: true,
+        text: '店內太吵，店員沒聽清楚，\n頭一歪，回了一句：「蛤？」',
+        voice: 'playHuhVoice',
+        bubble: { x: 300, y: 168, text: '「蛤？」', sub: 'ㄏㄚˊ', size: 50, tailX: -10 }
     }
 ];
-const ENDING_PANELS = [
+const ENDING_PAGES = [
     {
-        img: 'end-1', x: 16, y: 66, w: 508, h: 320, voice: 'playManagerSorry', hold: 3200, caption: '店經理趕來，彎腰賠不是',
-        bubble: { x: 418, y: 108, text: '真的很不好意思，\n這杯飲料請你們喝', size: 18, tail: [332, 152] }
+        img: 'ending1', focus: { x: 240, y: 360 }, title: '店經理趕來救場', hold: 4200, chime: true,
+        text: '店經理連忙彎腰賠不是，\n還送上一杯新的飲料。',
+        bubble: { x: 156, y: 256, text: '真的很不好意思，\n這杯飲料請你們喝。', size: 20, tailX: -48 }
     },
     {
-        img: 'end-2', x: 16, y: 398, w: 508, h: 200, voice: 'playDadBanBins', hold: 2600, shake: true,
-        bubble: { x: 396, y: 446, text: '兩個垃圾桶都\n別再那邊用！', size: 21, spiky: true, tail: [218, 500] }
+        img: 'ending2', focus: { x: 290, y: 400 }, title: '但對方還是不爽', hot: true, hold: 4200,
+        text: '男子指著旁邊的垃圾桶撂話：\n「兩個垃圾桶都別再那邊用！」',
+        voice: 'playDadBanBins', shake: true,
+        bubble: { x: 270, y: 112, text: '「兩個垃圾桶都別再那邊用！」', size: 23, angry: true, tailX: -60 }
     },
-    { img: 'end-3', x: 16, y: 610, w: 508, h: 260, voice: 'playNewsChime', hold: 1200, news: '潑飲料男到案　全程不發一語' }
+    {
+        img: 'news-bg', focus: { x: 270, y: 480 }, title: '後續', chime: true, news: '潑飲料男到案　全程不發一語',
+        text: '事情鬧上新聞，男子戴著帽子、口罩現身，\n面對鏡頭一句話也沒說。'
+    }
 ];
 
 const RANKS = [
@@ -73,7 +92,7 @@ const RANKS = [
 const rankFor = score => RANKS.find(r => score >= r.min);
 
 const Store = {
-    get(key) { try { return localStorage.getItem('dodgeW6.' + key); } catch (e) { return null; } },
-    set(key, v) { try { localStorage.setItem('dodgeW6.' + key, String(v)); } catch (e) { } }
+    get(key) { try { return localStorage.getItem('dodgeW7.' + key); } catch (e) { return null; } },
+    set(key, v) { try { localStorage.setItem('dodgeW7.' + key, String(v)); } catch (e) { } }
 };
 const GAME_STATE = { best: Number(Store.get('best')) || 0, last: null };

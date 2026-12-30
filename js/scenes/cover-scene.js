@@ -3,35 +3,32 @@ class CoverScene extends Phaser.Scene {
 
     create() {
         setupView(this);
-        const W = GAME_W;
+        const W = GAME_W, H = GAME_H;
+        this.cameras.main.fadeIn(280, 15, 23, 42);
         audioEngine.setIntensity(0.15);
 
-        art(this, W / 2, GAME_H / 2, 'cover-bg');
-        const dad = art(this, W / 2 + 6, 520, 'dad-throw', 1.24);
-        this.tweens.add({ targets: dad, y: 528, angle: 1.5, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        kenBurns(this, addArtImage(this, 'cover'), { x: 270, y: 330 }, 1.055, 9500, true);
+        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.6, 0)).setOrigin(0.5, 0).setDisplaySize(W, 120).setDepth(6);
+        this.add.image(W / 2, H, shadeKey(this, '15,23,42', 0, 0.96)).setOrigin(0.5, 1).setDisplaySize(W, 450).setDepth(6);
 
-        [['cup', 82, 420, 1.15, -28], ['cup-big', 466, 610, 1.6, 24], ['cup', 470, 356, 0.8, 38]].forEach(([k, x, y, s, a], i) => {
-            const c = art(this, x, y, k, s).setAngle(a);
-            this.tweens.add({ targets: c, y: y + 14, angle: a + 10, duration: 620 + i * 130, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        drawGlassPanel(this, 22, 606, W - 44, 330, { radius: 24, depth: 10 });
+        addPillBadge(this, W / 2, 606, '速食店生存戰 · FAST FOOD SURVIVAL', {
+            color: '#ffc72c', padX: 16, borderColor: 0xffc72c, borderAlpha: 0.65, depth: 13
         });
-        const clerk = art(this, 138, 704, 'clerk-0', 0.9);
-        this.tweens.add({ targets: clerk, x: 160, duration: 300, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        const title = label(this, W / 2, 674, '閃躲吧！W', 60, '#ffffff', { depth: 12, blur: 10 });
+        const grad = title.context.createLinearGradient(0, 0, 0, title.height);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.55, '#fde68a');
+        grad.addColorStop(1, '#ffc72c');
+        title.setFill(grad);
+        pop(this, title, 1.2, 340);
+        label(this, W / 2, 734, '一聲「蛤？」引發的檸檬紅茶風暴', 19, '#fca5a5', { depth: 12 });
+        const best = GAME_STATE.best ? `歷史最高 ${GAME_STATE.best.toLocaleString()} 分` : '左右滑動（或 ← →）閃開飛來的飲料';
+        label(this, W / 2, 776, best, 16, '#e2e8f0', { depth: 12, weight: '700' });
 
-        const t1 = label(this, 0, 0, '閃躲吧！', 92, '#ffffff', { stroke: Art.C.ink, strokeW: 20 });
-        const mark = this.add.graphics();
-        mark.fillStyle(INK, 1).fillCircle(204, 6, 50).fillStyle(hex(Art.C.red), 1).fillCircle(200, 0, 48).lineStyle(6, INK, 1).strokeCircle(200, 0, 48);
-        const w = label(this, 200, -2, 'W', 58, Art.C.yellow, { stroke: Art.C.ink, strokeW: 10 });
-        t1.x = -44;
-        const title = this.add.container(W / 2 - 4, 132, [t1, mark, w]).setAngle(-4);
-        title.setScale(1.4).setAlpha(0);
-        this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 320, ease: 'Back.easeOut' });
-        caption(this, 118, 200, '只是回了一聲「蛤？」而已', Art.C.cream, 23).setAngle(-4);
-
-        const start = button(this, W / 2, 850, 300, 70, '開始遊戲', Art.C.yellow, () => this.go(), 32);
-        this.tweens.add({ targets: start, y: 844, duration: 480, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        const info = GAME_STATE.best ? `歷史最高 ${GAME_STATE.best.toLocaleString()} 分` : '左右滑動（或 ← →）閃開飲料';
-        label(this, W / 2, 914, info, 18, '#ffffff', { stroke: Art.C.ink, strokeW: 7 });
-        label(this, W / 2, 942, '虛構搞笑作品，角色與店家皆為創作', 12, '#ffffff', { stroke: Art.C.ink, strokeW: 4 });
+        const start = button(this, W / 2, 844, 310, 62, '點擊進入上班', () => this.go(), { fontSize: '23px', depth: 13 });
+        this.tweens.add({ targets: start, scale: 1.035, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        label(this, W / 2, 906, '虛構搞笑作品，角色與店家皆為創作', 12.5, '#94a3b8', { depth: 12, weight: '700' });
 
         muteButton(this, W - 34, 34);
         this.input.keyboard?.once('keydown-ENTER', () => this.go());
