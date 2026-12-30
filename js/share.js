@@ -33,20 +33,33 @@ const ShareKit = {
         canvas.height = baseH + SHARE_BANNER_H;
         const ctx = canvas.getContext('2d');
 
-        // 1. 以 2 倍縮放繪製寫實善後插畫場景
-        ctx.save();
-        ctx.scale(W / GAME_W, baseH / 535);
-        RealisticArt.drawResultAftermath(ctx, GAME_W, 535);
-        ctx.restore();
+        // 1. 優先以載入的高畫質 result-aftermath 寫實場景繪製，若未就緒才退回 RealisticArt 畫布
+        const srcTex = (typeof phaserGame !== 'undefined' && phaserGame && phaserGame.textures && phaserGame.textures.exists('result-aftermath'))
+            ? phaserGame.textures.get('result-aftermath').getSourceImage()
+            : null;
+        if (srcTex && srcTex.width && srcTex.height) {
+            const scale = Math.max(W / srcTex.width, baseH / srcTex.height);
+            const dw = srcTex.width * scale;
+            const dh = srcTex.height * scale;
+            ctx.drawImage(srcTex, (W - dw) / 2, (baseH - dh) / 2, dw, dh);
+        } else {
+            ctx.save();
+            ctx.scale(W / GAME_W, baseH / 535);
+            RealisticArt.drawResultAftermath(ctx, GAME_W, 535);
+            ctx.restore();
+        }
 
         // 頂部標題壓暗與標題
         const topShade = ctx.createLinearGradient(0, 0, 0, 220);
-        topShade.addColorStop(0, 'rgba(15, 23, 42, 0.82)');
+        topShade.addColorStop(0, 'rgba(15, 23, 42, 0.86)');
         topShade.addColorStop(1, 'rgba(15, 23, 42, 0)');
         ctx.fillStyle = topShade;
         ctx.fillRect(0, 0, W, 220);
-        cardText(ctx, '閃躲吧！W', 60, 74, { size: 54, color: '#ffc72c', align: 'left', shadow: 4 });
-        cardText(ctx, '速食店生存戰・一聲「蛤？」引發的檸檬紅茶大混戰', 62, 128, { size: 23, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
+        cardText(ctx, '閃躲吧！W', 60, 70, { size: 52, color: '#ffc72c', align: 'left', shadow: 4 });
+        cardText(ctx, '速食店生存戰・兩個垃圾桶都不要再那邊用', 62, 124, { size: 22, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
+
+        drawShareSpeech(ctx, 316, 224, '不好意思，這杯飲料請你們喝。', '#ffffff', '#0f172a', '#0f172a');
+        drawShareSpeech(ctx, 770, 224, '兩個垃圾桶都不要再那邊用！', '#fef08a', '#991b1b', '#c8102e');
 
         drawResultFooter(ctx, baseH, W, SHARE_BANNER_H, info);
 
@@ -122,4 +135,32 @@ function drawResultFooter(ctx, top, W, h, info) {
     cardText(ctx, info.score.toLocaleString(), cx, top + 180, {
         size: 108, color: '#ffc72c', shadow: 5, maxW: W - divX - 60
     });
+}
+
+function drawShareSpeech(ctx, cx, cy, text, fill, color, stroke) {
+    ctx.save();
+    ctx.font = `900 24px ${FONT_SANS}`;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 44;
+    const bh = 54;
+    const rx = cx - bw / 2;
+    const ry = cy - bh / 2;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, bw, bh, 20);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, cy + bh / 2 - 2);
+    ctx.lineTo(cx, cy + bh / 2 + 18);
+    ctx.lineTo(cx + 12, cy + bh / 2 - 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 1);
+    ctx.restore();
 }

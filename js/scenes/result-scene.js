@@ -43,8 +43,8 @@ class ResultScene extends Phaser.Scene {
         });
 
         // 三位角色台詞氣泡（精準擺在人物上方留白牆面／左下空隙，不遮五官）
-        this.placePhotoSpeech(156, 102, '不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, 40, true);
-        this.placePhotoSpeech(404, 102, '兩個垃圾桶都不要再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, -14, true);
+        this.placePhotoSpeech(166, 114, '不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, -10, true);
+        this.placePhotoSpeech(388, 114, '兩個垃圾桶都不要再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, 0, true);
         this.placePhotoSpeech(108, 496, '💦 我只是把垃圾往下壓…', 0xf1f5f9, '#334155', 0x64748b, 0, false);
 
         this.shareResult = res;

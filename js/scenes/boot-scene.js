@@ -11,7 +11,7 @@ class BootScene extends Phaser.Scene {
         const W = GAME_W;
         const H = GAME_H;
 
-        this.loadingTxt = this.add.text(W / 2, H / 2, '正在準備速食店寫實場景與角色...', {
+        this.loadingTxt = this.add.text(W / 2, H / 2, '正在載入速食店寫實場景與角色...', {
             fontFamily: FONT_UI,
             fontSize: '18px',
             fontStyle: 'bold',
@@ -21,15 +21,32 @@ class BootScene extends Phaser.Scene {
         const barBg = this.add.rectangle(W / 2, H / 2 + 40, 260, 8, 0x334155).setOrigin(0.5);
         const barFill = this.add.rectangle(W / 2 - 130, H / 2 + 40, 0, 8, 0xffc72c).setOrigin(0, 0.5);
 
-        // 純物件去背投擲道具
+        // 寫實場景與劇情插畫
+        this.load.image('cover', withVersion('./images/cover.jpg'));
+        this.load.image('story1', withVersion('./images/story1.jpg'));
+        this.load.image('story2', withVersion('./images/story2.jpg'));
+        this.load.image('story3', withVersion('./images/story3.jpg'));
+        this.load.image('story4', withVersion('./images/story4.jpg'));
+        this.load.image('bg-play', withVersion('./images/bg_play.jpg'));
+        this.load.image('hit-cutin', withVersion('./images/hit_cutin.jpg'));
+        this.load.image('result-aftermath', withVersion('./images/result_aftermath.jpg'));
+
+        // 去背寫實角色（男店員背對著 + 暴走白衣男）
+        this.load.image('clerk-back-dodge', withVersion('./images/clerk_back_dodge.png'));
+        this.load.image('clerk-back-soaked', withVersion('./images/clerk_back_soaked.png'));
+        this.load.image('dad-idle', withVersion('./images/dad_idle.png'));
+        this.load.image('dad-throw', withVersion('./images/dad_throw.png'));
+
+        // 投擲道具與救援毛巾
         this.load.image('proj-tea', withVersion('./images/proj_tea.png'));
+        this.load.image('proj-burger', withVersion('./images/proj_burger.png'));
         this.load.image('proj-tray', withVersion('./images/proj_tray.png'));
         this.load.image('proj-fries', withVersion('./images/proj_fries.png'));
         this.load.image('proj-towel', withVersion('./images/proj_towel.png'));
 
         this.load.on('progress', p => {
             if (this.loadingTxt && this.loadingTxt.active) {
-                this.loadingTxt.setText(`正在載入速食店道具與音效... ${Math.round(p * 100)}%`);
+                this.loadingTxt.setText(`正在載入速食店寫實場景... ${Math.round(p * 100)}%`);
                 barFill.width = 260 * p;
             }
         });
@@ -41,7 +58,7 @@ class BootScene extends Phaser.Scene {
 
     create() {
         if (this.loadingTxt && this.loadingTxt.active) {
-            this.loadingTxt.setText('正在繪製 3D 透視寫實場景與角色...');
+            this.loadingTxt.setText('正在初始化光影特效與字型...');
         }
         loadWebFonts().then(() => {
             if (!this.sys || !this.sys.isActive()) return;

@@ -312,6 +312,7 @@ class PlayScene extends Phaser.Scene {
     // 投擲物與救援道具生成（檸檬紅茶、大麥克堡、薯條、塑膠托盤、救援乾毛巾）
     // ------------------------------------------------------------------
     spawnProjectile(type, targetX = null, speedMul = 1, angleSpread = 0) {
+        if (this.isGameOver) return;
         const progress = Phaser.Math.Clamp(this.elapsed / SHIFT_DURATION, 0, 1);
         const [minS, maxS] = this.shift.projSpeed;
         const baseSpeed = Phaser.Math.Linear(minS, maxS, progress) * speedMul;
@@ -342,7 +343,7 @@ class PlayScene extends Phaser.Scene {
         const spr = this.add.image(startX, startY, texMap[type] || 'proj-tea').setDepth(isTowel ? 13 : 12);
 
         const baseScale = type === 'tray' ? 0.38
-            : (type === 'burger' ? 0.23
+            : (type === 'burger' ? 0.26
             : (type === 'fries' ? 0.27
             : (isTowel ? 0.27 : 0.28)));
         const endScale = baseScale * 1.38;
@@ -393,6 +394,7 @@ class PlayScene extends Phaser.Scene {
     }
 
     triggerRageWave(ev) {
+        if (this.isGameOver) return;
         const def = RAGE_WAVES[ev.kind];
         audioEngine.playDadWaveShout(def.shout);
         this.showActorBubble(this.dadBubble, this.dadX, 206, def.shout, {
@@ -434,6 +436,7 @@ class PlayScene extends Phaser.Scene {
     }
 
     handleHit(proj) {
+        if (this.isGameOver) return;
         this.hitCount++;
         this.combo = 0;
         this.hp = Math.max(0, this.hp - proj.dmg);
@@ -441,7 +444,8 @@ class PlayScene extends Phaser.Scene {
 
         this.clerkSpr.setTexture('clerk-back-soaked').setScale(this.clerkSoakedScale);
 
-        const line = audioEngine.playClerkHitShout();
+        let line = '好冰！等一下！';
+        try { line = audioEngine.playClerkHitShout() || line; } catch (_) {}
         this.showActorBubble(this.clerkBubble, this.clerkX, this.clerkY - 295, line, {
             fill: 0xffffff, color: '#991b1b', stroke: 0xef4444, fontSize: '14px', holdMs: 1150
         });
@@ -463,7 +467,9 @@ class PlayScene extends Phaser.Scene {
             duration: 180,
             ease: 'Back.easeOut',
             onComplete: () => {
-                this.tweens.add({ targets: this.cutinCard, alpha: 0, delay: 560, duration: 220 });
+                if (!this.isGameOver && this.cutinCard && this.cutinCard.active) {
+                    this.tweens.add({ targets: this.cutinCard, alpha: 0, delay: 560, duration: 220 });
+                }
             }
         });
 
@@ -476,6 +482,7 @@ class PlayScene extends Phaser.Scene {
     }
 
     handleNearMiss(proj) {
+        if (this.isGameOver) return;
         proj.grazed = true;
         this.nearMissCount++;
         this.combo++;
@@ -498,6 +505,7 @@ class PlayScene extends Phaser.Scene {
     }
 
     handleTowelPickup() {
+        if (this.isGameOver) return;
         const heal = 14;
         this.hp = Math.min(this.maxHp, this.hp + heal);
         const pts = Math.round(250 * this.shift.scoreMultiplier);
@@ -645,6 +653,7 @@ class PlayScene extends Phaser.Scene {
         const clerkHitY = this.clerkY - 128;
         for (let i = this.projectiles.length - 1; i >= 0; i--) {
             const p = this.projectiles[i];
+            if (!p || !p.spr || !p.spr.active) continue;
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.spr.setPosition(p.x, p.y);
@@ -661,16 +670,17 @@ class PlayScene extends Phaser.Scene {
 
             if (p.isTowel) {
                 if (dx < 52 && dy < 84) {
-                    this.handleTowelPickup();
                     this.destroyProjectile(i);
+                    this.handleTowelPickup();
                     continue;
                 }
             } else {
                 const hitW = p.rx + 32;
                 const hitH = p.ry + 58;
                 if (this.invulnTimer <= 0 && dx < hitW && dy < hitH) {
-                    this.handleHit(p);
                     this.destroyProjectile(i);
+                    this.handleHit(p);
+                    if (this.isGameOver) return;
                     continue;
                 }
                 if (!p.grazed && dx < hitW + 34 && dy < hitH + 26) {
@@ -708,24 +718,16 @@ class PlayScene extends Phaser.Scene {
     endShift(survived) {
         if (this.isGameOver) return;
         this.isGameOver = true;
+        this.combatStarted = false;
         this.dragPointerId = null;
-        audioEngine.setIntensity(0.2);
+        try { audioEngine.setIntensity(0.2); } catch (_) {}
 
         for (let i = this.projectiles.length - 1; i >= 0; i--) {
             this.destroyProjectile(i);
         }
 
-        if (survived) {
-            const hpBonus = Math.round(this.hp * 25 * this.shift.scoreMultiplier);
-            this.score += hpBonus;
-            audioEngine.playClearFanfare();
-            this.cameras.main.flash(420, 254, 243, 199);
-            this.showWarnBanner(`🎉 撐過 60 秒！剩餘耐濕度獎勵 +${hpBonus.toLocaleString()}`, '#22c55e');
-        } else {
-            audioEngine.playGameOverSting();
-            this.cameras.main.shake(380, 0.02);
-            this.showWarnBanner('💦 耐濕度歸零！女店長急忙出來救場！', '#ef4444');
-        }
+        const hpBonus = survived ? Math.round(this.hp * 25 * this.shift.scoreMultiplier) : 0;
+        if (survived) this.score += hpBonus;
 
         const finalScore = Math.floor(this.score);
         const isNewRecord = saveHighScore(finalScore);
@@ -744,9 +746,33 @@ class PlayScene extends Phaser.Scene {
             maxCombo: this.maxCombo
         };
 
-        this.time.delayedCall(1250, () => {
-            this.cameras.main.fadeOut(420, 15, 23, 42);
-            this.time.delayedCall(440, () => this.scene.start('ResultScene'));
+        try {
+            if (survived) {
+                audioEngine.playClearFanfare();
+                this.cameras.main.flash(420, 254, 243, 199);
+                this.showWarnBanner(`🎉 撐過 60 秒！剩餘耐濕度獎勵 +${hpBonus.toLocaleString()}`, '#22c55e');
+            } else {
+                audioEngine.playGameOverSting();
+                this.cameras.main.shake(380, 0.02);
+                this.showWarnBanner('💦 耐濕度歸零！女店長急忙出來救場！', '#ef4444');
+            }
+        } catch (_) {}
+
+        let transitioned = false;
+        const goResult = () => {
+            if (transitioned) return;
+            transitioned = true;
+            if (this.scene && this.sys && this.sys.isActive()) {
+                this.scene.start('ResultScene');
+            }
+        };
+
+        this.time.delayedCall(1180, () => {
+            if (this.cameras && this.cameras.main) {
+                this.cameras.main.once('camerafadeoutcomplete', goResult);
+                this.cameras.main.fadeOut(380, 15, 23, 42);
+            }
+            this.time.delayedCall(450, goResult);
         });
     }
 }

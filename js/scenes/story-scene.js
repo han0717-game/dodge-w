@@ -175,9 +175,9 @@ class StoryScene extends Phaser.Scene {
             audioEngine.playHuhVoice();
             this.flashRect.setFillStyle(0xffffff, 1).setAlpha(0.16);
             this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 240 });
-            // 氣泡置於男店員頭頂正上方留白牆面（頭頂在 y≈284，氣泡在 y=175 絕不遮臉與帽子）
-            this.showCallout('「蛤？！」', {
-                x: 348, y: 175, w: 168, h: 72, fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '34px', tailDir: 'down', tailX: 6
+            // 氣泡精準置於第三章暴走白衣男上方留白混凝土牆面
+            this.showCallout('🗯️ 「你蛤什麼蛤？！」', {
+                x: 272, y: 158, w: 246, h: 68, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '21px', tailDir: 'down', tailX: -12
             });
         }
     }
