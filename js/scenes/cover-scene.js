@@ -66,7 +66,7 @@ class CoverScene extends Phaser.Scene {
 
         const bestLine = GAME_STATE.highScore > 0
             ? `🏆 歷史最高紀錄：${GAME_STATE.highScore.toLocaleString()} 分`
-            : '🍔 小心飛來的檸檬紅茶與大麥克堡！';
+            : '🥤 飲料速度越來越快！血條歸零前持續累計分數！';
         const recordTxt = this.add.text(W / 2, 818, bestLine, {
             fontFamily: FONT_UI,
             fontSize: '12.5px',

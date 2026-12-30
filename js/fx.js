@@ -330,12 +330,12 @@ function makeRoundedPhotoTexture(scene, srcKey, outKey, w, h, radius = 16, borde
 function loadWebFonts() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     const sample = [
-        '閃躲吧速食店生存戰男店員一開始先蛤一聲把垃圾桶的垃圾往下壓白衣男嘴巴吃著大麥克堡很臭我在吃東西',
-        '兩個垃圾桶都不要再那邊用不好意思這杯飲料請你們喝我只是把垃圾往下壓而已啊',
-        '父女倆在垃圾桶旁邊吃東西背對著左右閃躲女店長出來救場點一下開始點擊進入上班跳過劇情繼續挑選值班時段',
-        '平日離峰整理實習晚餐尖峰垃圾桶旁衝突假日親子潮客訴高壓買一送一大杯連發場連假大夜雙桶修羅場',
-        '檸檬紅茶大麥克堡冰塊薯條塑膠托盤乾毛巾擦身閃躲連擊存活時間最終得分下載戰績圖再戰一局回到封面',
-        ...SHIFTS.map(s => s.name + s.subtitle + s.desc + s.difficultyLabel),
+        '閃躲吧速食店生存戰男店員一開始先蛤一聲清潔垃圾桶白衣男嘴巴含糊大聲叫罵我們在吃東西白色紙杯飲料',
+        '兩個垃圾桶都別再那邊用真的很不好意思這杯飲料請你們喝後續男子上新聞被警察通知到案說明',
+        '父女倆在垃圾桶旁邊的座位吃著漢堡跟飲料背對著左右閃躲店經理彎腰道歉跳過劇情點擊進入上班閃躲無限加速',
+        ENDLESS_MODE.name + ENDLESS_MODE.difficultyLabel,
+        '白色紙杯字樣流速分數存活時間耐濕度歸零乾毛巾擦身閃躲連擊下載戰績圖再戰一局回封面',
+        ...ANGER_STAGES.map(s => s.label),
         ...STORY_SLIDES.map(s => s.title + s.text),
         ...RANKS.map(r => r.title + r.quote),
         ...audioEngine.clerkHitLines.map(l => l.text),

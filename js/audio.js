@@ -61,7 +61,7 @@ class FastFoodAudioEngine {
         this.dadShoutLines = [
             { text: '兩個垃圾桶都別再那邊用！', key: 'voice-dad-ban-bins', tts: '兩個垃圾桶都別再那邊用！' },
             { text: '很臭耶！我們在吃東西！', key: 'voice-dad-burger-throw', tts: '很臭耶！我還怎麼吃東西！' },
-            { text: '你蛤什麼蛤？！給我吃飲料！', key: 'voice-dad-provoked-throw', tts: '你蛤什麼蛤！給我吃飲料！' }
+            { text: '你蛤什麼蛤？！給我吃飲料！', key: 'voice-dad-provoked-throw', tts: '你哈什麼哈！給我吃飲料！' }
         ];
 
         this.lineBags = {};
@@ -294,19 +294,19 @@ class FastFoodAudioEngine {
         this.playVoiceFile('voice-dad-eat-muffled', '我們在吃東西！', 'dad', 1.0);
     }
 
-    // 男店員聽不清楚回問：「蛤？」
+    // 男店員聽不清楚回問：「蛤？」（唸作 ㄏㄚˊ）
     playHuhVoice() {
         this.init();
         this.playTone({ freq: 310, freqEnd: 560, dur: 0.18, type: 'triangle', vol: 0.14 });
-        this.playVoiceFile('voice-clerk-huh', '蛤？', 'clerk', 1.0);
+        this.playVoiceFile('voice-clerk-huh', '哈？', 'clerk', 1.0);
     }
 
-    // 白衣男被「蛤？」挑釁暴走：「你蛤什麼蛤！給我吃飲料！」
+    // 白衣男被「蛤？」挑釁暴走：「你哈什麼哈！給我吃飲料！」
     playProvokedSting(customText = null) {
         this.init();
         this.playTone({ freq: 185, freqEnd: 92, dur: 0.28, type: 'sawtooth', vol: 0.15 });
         this.playNoise({ dur: 0.2, type: 'lowpass', freq: 900, vol: 0.18, shape: t => Math.exp(-t * 6) });
-        this.playVoiceFile('voice-dad-provoked-throw', customText || '你蛤什麼蛤！給我吃飲料！', 'dad', 0.98);
+        this.playVoiceFile('voice-dad-provoked-throw', customText || '你哈什麼哈！給我吃飲料！', 'dad', 0.98);
     }
 
     playWarnAlert() {

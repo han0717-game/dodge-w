@@ -9,7 +9,7 @@ class PlayScene extends Phaser.Scene {
     create() {
         setupView(this);
         const W = GAME_W;
-        const shift = this.shift = GAME_STATE.selectedShift || SHIFTS[1];
+        const shift = this.shift = { ...ENDLESS_MODE };
 
         this.cameras.main.fadeIn(280, 15, 23, 42);
 
@@ -33,7 +33,10 @@ class PlayScene extends Phaser.Scene {
         this.dadThrowPoseTimer = 0;
         this.spawnTimer = 0.25;
         this.towelTimer = shift.towelInterval;
-        this.shiftEvents = buildShiftEvents(shift);
+        this.waveIdx = 0;
+        this.nextWaveAt = 6.8;
+        this.nextWaveState = 'pending';
+        this.nextWaveKind = 'trash_ban';
         this.projectiles = [];
 
         // 男店員站前景背對著畫面（背影朝上對準白衣男）
@@ -188,7 +191,7 @@ class PlayScene extends Phaser.Scene {
             if (!muted) audioEngine.playUiClick();
         });
 
-        this.timeTxt = this.add.text(30, 74, `⏱️ ${SHIFT_DURATION.toFixed(1)}s`, {
+        this.timeTxt = this.add.text(30, 74, '⏱️ 0.0s', {
             fontFamily: FONT_NUM, fontSize: '16px', fontStyle: 'bold', color: '#f8fafc'
         }).setOrigin(0, 0.5).setDepth(41);
 
@@ -200,7 +203,7 @@ class PlayScene extends Phaser.Scene {
             fontFamily: FONT_NUM, fontSize: '23px', fontStyle: 'bold', color: '#ffc72c'
         }).setOrigin(1, 0.5).setDepth(41);
 
-        this.comboTxt = this.add.text(W - 30, 96, `${shift.difficultyLabel} x${shift.scoreMultiplier.toFixed(1)}`, {
+        this.comboTxt = this.add.text(W - 30, 96, '極速飲料 ×1.0', {
             fontFamily: FONT_UI, fontSize: '11.5px', fontStyle: 'bold', color: '#94a3b8'
         }).setOrigin(1, 0.5).setDepth(41);
 
@@ -308,14 +311,23 @@ class PlayScene extends Phaser.Scene {
         });
     }
 
+    currentRamp() {
+        return 1 - Math.exp(-this.elapsed / 38);
+    }
+
+    currentMultiplier() {
+        return 1 + Math.floor(this.elapsed / 15) * 0.25;
+    }
+
     // ------------------------------------------------------------------
-    // 投擲物與救援道具生成（檸檬紅茶、大麥克堡、薯條、塑膠托盤、救援乾毛巾）
+    // 投擲物與救援道具生成（無限加速：白色 W 紙杯飲料 + 救援乾毛巾）
     // ------------------------------------------------------------------
     spawnProjectile(type, targetX = null, speedMul = 1, angleSpread = 0) {
         if (this.isGameOver) return;
-        const progress = Phaser.Math.Clamp(this.elapsed / SHIFT_DURATION, 0, 1);
-        const [minS, maxS] = this.shift.projSpeed;
-        const baseSpeed = Phaser.Math.Linear(minS, maxS, progress) * speedMul;
+        const ramp = this.currentRamp();
+        const extraSpd = Math.min(320, Math.max(0, this.elapsed - 45) * 4.2);
+        const baseSpeed = (300 + 350 * ramp + extraSpd) * speedMul;
+        const aimChance = Math.min(0.86, 0.36 + 0.48 * ramp);
 
         const startX = Phaser.Math.Clamp(this.dadX + Phaser.Math.Between(-26, 26), 70, GAME_W - 70);
         const startY = 345;
@@ -323,29 +335,18 @@ class PlayScene extends Phaser.Scene {
         let destX;
         if (targetX !== null) {
             destX = targetX;
-        } else if (Math.random() < this.shift.aimChance) {
+        } else if (Math.random() < aimChance) {
             destX = this.clerkX + Phaser.Math.Between(-55, 55);
         } else {
             destX = Phaser.Math.Between(52, GAME_W - 52);
         }
         destX = Phaser.Math.Clamp(destX, 46, GAME_W - 46);
 
-        const texMap = {
-            tea: 'proj-tea',
-            burger: 'proj-burger',
-            tray: 'proj-tray',
-            fries: 'proj-fries',
-            towel: 'proj-towel'
-        };
-
         const isTowel = type === 'towel';
-        const shadow = this.add.ellipse(startX, startY + 26, type === 'tray' ? 68 : 42, 14, 0x0f172a, 0.28).setDepth(9);
-        const spr = this.add.image(startX, startY, texMap[type] || 'proj-tea').setDepth(isTowel ? 13 : 12);
+        const shadow = this.add.ellipse(startX, startY + 26, 42, 14, 0x0f172a, 0.28).setDepth(9);
+        const spr = this.add.image(startX, startY, isTowel ? 'proj-towel' : 'proj-tea').setDepth(isTowel ? 13 : 12);
 
-        const baseScale = type === 'tray' ? 0.38
-            : (type === 'burger' ? 0.26
-            : (type === 'fries' ? 0.27
-            : (isTowel ? 0.27 : 0.28)));
+        const baseScale = isTowel ? 0.27 : 0.28;
         const endScale = baseScale * 1.38;
         spr.setScale(baseScale);
 
@@ -365,16 +366,11 @@ class PlayScene extends Phaser.Scene {
             audioEngine.playThrowWhoosh();
         }
 
-        const hitbox = type === 'tray'
-            ? { rx: 44, ry: 22, dmg: this.shift.hitDamage + 4 }
-            : (type === 'fries'
-                ? { rx: 24, ry: 24, dmg: Math.max(12, this.shift.hitDamage - 4) }
-                : (type === 'burger'
-                    ? { rx: 28, ry: 26, dmg: this.shift.hitDamage }
-                    : { rx: 26, ry: 28, dmg: this.shift.hitDamage }));
+        const dmg = this.shift.hitDamage + Math.min(8, Math.floor(this.elapsed / 30) * 2);
+        const hitbox = { rx: 25, ry: 28, dmg };
 
         this.projectiles.push({
-            type,
+            type: isTowel ? 'towel' : 'tea',
             spr,
             shadow,
             glow,
@@ -384,7 +380,7 @@ class PlayScene extends Phaser.Scene {
             vy,
             baseScale,
             endScale,
-            rotSpeed: isTowel ? 0.9 : Phaser.Math.FloatBetween(-3.8, 3.8),
+            rotSpeed: isTowel ? 0.9 : Phaser.Math.FloatBetween(-4.2, 4.2),
             rx: hitbox.rx,
             ry: hitbox.ry,
             dmg: hitbox.dmg,
@@ -393,42 +389,37 @@ class PlayScene extends Phaser.Scene {
         });
     }
 
-    triggerRageWave(ev) {
+    triggerRageWave(kind) {
         if (this.isGameOver) return;
-        const def = RAGE_WAVES[ev.kind];
+        const def = RAGE_WAVES[kind] || RAGE_WAVES.trash_ban;
         audioEngine.playDadWaveShout(def.shout, def.voiceKey || 'voice-dad-ban-bins');
         this.showActorBubble(this.dadBubble, this.dadX, 206, def.shout, {
             fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14.5px', holdMs: 1350
         });
 
-        if (ev.kind === 'trash_ban') {
-            const count = this.shift.waveMulti;
-            const spread = 0.55;
+        const waveBonus = Math.min(4, Math.floor(this.elapsed / 24));
+        if (kind === 'trash_ban') {
+            const count = 4 + waveBonus;
+            const spread = 0.56;
             for (let i = 0; i < count; i++) {
                 const a = -spread / 2 + (spread * i) / Math.max(1, count - 1);
-                this.spawnProjectile('tea', this.clerkX, 0.96, a);
+                this.spawnProjectile('tea', this.clerkX, 1.0, a);
             }
-        } else if (ev.kind === 'tray_toss') {
-            this.spawnProjectile('tray', this.clerkX, 0.92, 0);
-            this.time.delayedCall(260, () => {
-                if (!this.isGameOver) this.spawnProjectile('tea', Phaser.Math.Between(90, GAME_W - 90), 1.05, 0);
-            });
-        } else if (ev.kind === 'burger_toss') {
-            for (let i = 0; i < 4; i++) {
-                this.time.delayedCall(i * 150, () => {
+        } else if (kind === 'double_volley') {
+            const shots = 4 + waveBonus;
+            for (let i = 0; i < shots; i++) {
+                this.time.delayedCall(i * 145, () => {
                     if (!this.isGameOver) {
-                        const kind = i % 2 === 0 ? 'burger' : 'fries';
-                        this.spawnProjectile(kind, Phaser.Math.Between(65, GAME_W - 65), 1.06, 0);
+                        this.spawnProjectile('tea', this.clerkX + (i % 2 === 0 ? -42 : 42), 1.08, 0);
                     }
                 });
             }
-        } else if (ev.kind === 'frenzy') {
-            const burst = this.shift.waveMulti + 2;
+        } else {
+            const burst = 5 + waveBonus;
             for (let i = 0; i < burst; i++) {
-                this.time.delayedCall(i * 120, () => {
+                this.time.delayedCall(i * 115, () => {
                     if (!this.isGameOver) {
-                        const kind = i === 3 ? 'tray' : (i % 3 === 1 ? 'burger' : (i % 3 === 2 ? 'fries' : 'tea'));
-                        this.spawnProjectile(kind, null, 1.12, 0);
+                        this.spawnProjectile('tea', null, 1.14, 0);
                     }
                 });
             }
@@ -488,7 +479,7 @@ class PlayScene extends Phaser.Scene {
         this.combo++;
         if (this.combo > this.maxCombo) this.maxCombo = this.combo;
 
-        const pts = Math.round(80 * this.shift.scoreMultiplier * (1 + Math.min(2, this.combo * 0.1)));
+        const pts = Math.round(80 * this.currentMultiplier() * (1 + Math.min(2, this.combo * 0.1)));
         this.score += pts;
         audioEngine.playNearMiss();
         this.sparkEmitter.explode(10, (this.clerkX + proj.x) / 2, this.clerkY - 110);
@@ -508,7 +499,7 @@ class PlayScene extends Phaser.Scene {
         if (this.isGameOver) return;
         const heal = 14;
         this.hp = Math.min(this.maxHp, this.hp + heal);
-        const pts = Math.round(250 * this.shift.scoreMultiplier);
+        const pts = Math.round(250 * this.currentMultiplier());
         this.score += pts;
         audioEngine.playPickupTowel();
         this.sparkEmitter.explode(16, this.clerkX, this.clerkY - 120);
@@ -581,67 +572,61 @@ class PlayScene extends Phaser.Scene {
         if (!this.combatStarted) return;
 
         this.elapsed += dt;
-        const remaining = Math.max(0, SHIFT_DURATION - this.elapsed);
-        this.timeTxt.setText(`⏱️ ${remaining.toFixed(1)}s`);
-        if (remaining <= 10) this.timeTxt.setColor('#fb7185');
-        this.shiftProgFill.width = (GAME_W - 260) * Phaser.Math.Clamp(this.elapsed / SHIFT_DURATION, 0, 1);
+        const ramp = this.currentRamp();
+        const mult = this.currentMultiplier();
+        this.timeTxt.setText(`⏱️ ${this.elapsed.toFixed(1)}s`);
+        this.shiftProgFill.width = (GAME_W - 260) * Phaser.Math.Clamp(0.12 + ramp * 0.88, 0, 1);
 
-        const progress = Phaser.Math.Clamp(this.elapsed / SHIFT_DURATION, 0, 1);
-        audioEngine.setIntensity(0.25 + progress * 0.75);
+        audioEngine.setIntensity(0.28 + ramp * 0.72);
 
-        for (let i = ANGER_STAGES.length - 1; i >= 0; i--) {
-            if (this.elapsed >= ANGER_STAGES[i].minTime) {
-                if (i !== this.stageIdx) {
-                    this.stageIdx = i;
-                    const st = ANGER_STAGES[i];
-                    this.stageBadge.destroy();
-                    this.stageBadge = addPillBadge(this, GAME_W / 2 - 6, 74, st.label, {
-                        fill: hexColor(st.color), color: '#ffffff', fontSize: '11.5px', padX: 11, padY: 4, depth: 42
-                    });
-                    this.showWarnBanner(`⚠️ 怒氣升高：${st.label}！`, st.color);
-                }
-                break;
-            }
+        const stInfo = angerStageFor(this.elapsed);
+        if (stInfo.idx !== this.stageIdx) {
+            this.stageIdx = stInfo.idx;
+            const st = stInfo.stage;
+            this.stageBadge.destroy();
+            this.stageBadge = addPillBadge(this, GAME_W / 2 - 6, 74, st.label, {
+                fill: hexColor(st.color), color: '#ffffff', fontSize: '11.5px', padX: 11, padY: 4, depth: 42
+            });
+            this.showWarnBanner(`⚠️ 怒氣升級：${st.label}（加速！積分 x${mult.toFixed(2)}）`, st.color);
         }
 
-        if (this.elapsed >= SHIFT_DURATION) {
-            this.endShift(true);
-            return;
-        }
-
-        this.score += (42 * this.shift.scoreMultiplier) * dt;
+        this.score += (48 * mult) * dt;
 
         if (Math.abs(this.dadTargetX - this.dadX) < 12) {
             this.dadTargetX = Phaser.Math.Between(105, GAME_W - 105);
         }
-        const dadMoveSpeed = 135 + progress * 125;
+        const dadMoveSpeed = 140 + ramp * 165;
         this.dadX = Phaser.Math.Linear(this.dadX, this.dadTargetX, Math.min(1, (dadMoveSpeed * dt) / Math.max(1, Math.abs(this.dadTargetX - this.dadX))));
         this.dadSpr.x = this.dadX;
         this.dadShadow.x = this.dadX;
 
-        for (const ev of this.shiftEvents) {
-            if (ev.state === 'pending' && this.elapsed >= ev.at - EVENT_WARN) {
-                ev.state = 'warn';
-                audioEngine.playWarnAlert();
-                this.showWarnBanner(RAGE_WAVES[ev.kind].banner, RAGE_WAVES[ev.kind].color);
+        if (this.nextWaveState === 'pending' && this.elapsed >= this.nextWaveAt - EVENT_WARN) {
+            this.nextWaveState = 'warn';
+            if (this.elapsed >= 32 && Math.random() < 0.52) {
+                this.nextWaveKind = 'frenzy';
+            } else {
+                const pool = this.waveIdx % 2 === 0 ? 'trash_ban' : 'double_volley';
+                this.nextWaveKind = pool;
             }
-            if (ev.state === 'warn' && this.elapsed >= ev.at) {
-                ev.state = 'done';
-                this.triggerRageWave(ev);
-            }
+            audioEngine.playWarnAlert();
+            this.showWarnBanner(RAGE_WAVES[this.nextWaveKind].banner, RAGE_WAVES[this.nextWaveKind].color);
+        }
+        if (this.nextWaveState === 'warn' && this.elapsed >= this.nextWaveAt) {
+            this.nextWaveState = 'pending';
+            this.waveIdx++;
+            const gap = Math.max(3.2, 7.2 - 3.6 * ramp) * Phaser.Math.FloatBetween(0.84, 1.15);
+            this.nextWaveAt = this.elapsed + gap;
+            this.triggerRageWave(this.nextWaveKind);
         }
 
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
-            const [s0, s1] = this.shift.spawnInterval;
-            this.spawnTimer = Phaser.Math.Linear(s0, s1, progress) * Phaser.Math.FloatBetween(0.78, 1.15);
-
-            const r = Math.random();
-            let kind = 'tea';
-            if (this.stageIdx >= 1 && r < 0.20) kind = 'burger';
-            else if (this.stageIdx >= 1 && r < 0.34) kind = 'fries';
-            else if (this.stageIdx >= 2 && r < 0.44) kind = 'tray';
-            this.spawnProjectile(kind);
+            const baseInterval = Math.max(0.15, 0.78 - 0.57 * ramp);
+            this.spawnTimer = baseInterval * Phaser.Math.FloatBetween(0.78, 1.12);
+            this.spawnProjectile('tea');
+            if (this.elapsed >= 28 && Math.random() < Math.min(0.45, (this.elapsed - 24) * 0.008)) {
+                this.spawnProjectile('tea', null, 1.06, Phaser.Math.FloatBetween(-0.14, 0.14));
+            }
         }
 
         this.towelTimer -= dt;
@@ -694,16 +679,17 @@ class PlayScene extends Phaser.Scene {
                     this.combo++;
                     if (this.combo > this.maxCombo) this.maxCombo = this.combo;
                     const mult = 1 + Math.min(2, this.combo * 0.05);
-                    this.score += 32 * this.shift.scoreMultiplier * mult;
+                    this.score += 32 * this.currentMultiplier() * mult;
                 }
                 this.destroyProjectile(i);
             }
         }
 
         this.scoreTxt.setText(Math.floor(this.score).toLocaleString());
+        const spdRatio = 1 + this.currentRamp() * 1.4;
         this.comboTxt.setText(this.combo >= 3
-            ? `🔥 閃避連擊 x${this.combo}（${this.shift.difficultyLabel}）`
-            : `${this.shift.difficultyLabel} x${this.shift.scoreMultiplier.toFixed(1)}`);
+            ? `🔥 閃避連擊 x${this.combo}（流速 x${spdRatio.toFixed(1)}）`
+            : `流速 x${spdRatio.toFixed(1)} · 分數 x${this.currentMultiplier().toFixed(2)}`);
     }
 
     destroyProjectile(idx) {
@@ -715,7 +701,7 @@ class PlayScene extends Phaser.Scene {
         this.projectiles.splice(idx, 1);
     }
 
-    endShift(survived) {
+    endShift() {
         if (this.isGameOver) return;
         this.isGameOver = true;
         this.combatStarted = false;
@@ -726,20 +712,18 @@ class PlayScene extends Phaser.Scene {
             this.destroyProjectile(i);
         }
 
-        const hpBonus = survived ? Math.round(this.hp * 25 * this.shift.scoreMultiplier) : 0;
-        if (survived) this.score += hpBonus;
-
         const finalScore = Math.floor(this.score);
         const isNewRecord = saveHighScore(finalScore);
         const rank = rankFor(finalScore);
+        const stInfo = angerStageFor(this.elapsed);
 
         GAME_STATE.lastResult = {
             score: finalScore,
-            survived,
+            survived: false,
             isNewRecord,
-            shift: this.shift,
+            shift: { ...ENDLESS_MODE, scoreMultiplier: this.currentMultiplier(), maxStageLabel: stInfo.stage.label },
             rank,
-            elapsedText: Math.min(SHIFT_DURATION, this.elapsed).toFixed(1),
+            elapsedText: this.elapsed.toFixed(1),
             dodged: this.dodgedCount,
             nearMisses: this.nearMissCount,
             hits: this.hitCount,
@@ -747,15 +731,9 @@ class PlayScene extends Phaser.Scene {
         };
 
         try {
-            if (survived) {
-                audioEngine.playClearFanfare();
-                this.cameras.main.flash(420, 254, 243, 199);
-                this.showWarnBanner(`🎉 撐過 60 秒！剩餘耐濕度獎勵 +${hpBonus.toLocaleString()}`, '#22c55e');
-            } else {
-                audioEngine.playGameOverSting();
-                this.cameras.main.shake(380, 0.02);
-                this.showWarnBanner('💦 耐濕度歸零！女店長急忙出來救場！', '#ef4444');
-            }
+            audioEngine.playGameOverSting();
+            this.cameras.main.shake(380, 0.02);
+            this.showWarnBanner('💦 血條歸零！女店經理急忙出來救場！', '#ef4444');
         } catch (_) {}
 
         let transitioned = false;

@@ -129,8 +129,8 @@ function drawResultFooter(ctx, top, W, h, info) {
 
     const left = 60;
     const right = divX - 36;
-    cardText(ctx, `${shift.name}  x${shift.scoreMultiplier.toFixed(1)}`, left, top + 68, {
-        size: 28, weight: 700, color: shift.badgeColor, align: 'left', maxW: right - left
+    cardText(ctx, `${shift.name} · ${shift.maxStageLabel || '無限加速'}`, left, top + 68, {
+        size: 28, weight: 700, color: shift.badgeColor || '#ffc72c', align: 'left', maxW: right - left
     });
     cardText(ctx, info.rank.title, left, top + 144, {
         size: 44, color: info.rank.color, align: 'left', maxW: right - left, shadow: 3

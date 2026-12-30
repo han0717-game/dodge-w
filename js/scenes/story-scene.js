@@ -93,7 +93,7 @@ class StoryScene extends Phaser.Scene {
                 if (this.huhTimer) { this.huhTimer.remove(); this.huhTimer = null; }
                 audioEngine.stopVoice();
                 audioEngine.playUiClick();
-                this.scene.start('SelectShiftScene');
+                this.scene.start('PlayScene');
             });
         } else {
             addPillBadge(this, 108, 46, '📖 首次觀看劇情不可跳過', {
@@ -124,7 +124,7 @@ class StoryScene extends Phaser.Scene {
             } else {
                 this.leaving = true;
                 StoryProgress.markSeen();
-                this.scene.start('SelectShiftScene');
+                this.scene.start('PlayScene');
             }
         });
     }
@@ -168,7 +168,7 @@ class StoryScene extends Phaser.Scene {
             dot.setFillStyle(i === idx ? 0xffc72c : 0x475569, 1);
             dot.setScale(i === idx ? 1.2 : 1);
         });
-        this.nextPrompt.setText(idx === this.slides.length - 1 ? '點擊挑選值班時段 ▶' : '點擊繼續 ▶');
+        this.nextPrompt.setText(idx === this.slides.length - 1 ? '點擊進入上班閃躲 ▶' : '點擊繼續 ▶');
 
         this.pendingCue = s.cue || null;
         this.cueAt = s.cue ? s.text.indexOf(s.cue.match) + s.cue.match.length : 0;

@@ -14,7 +14,7 @@ class ResultScene extends Phaser.Scene {
             score: 0,
             survived: false,
             isNewRecord: false,
-            shift: SHIFTS[1],
+            shift: ENDLESS_MODE,
             rank: rankFor(0),
             elapsedText: '0.0',
             dodged: 0,
@@ -47,14 +47,14 @@ class ResultScene extends Phaser.Scene {
             fill: 0x0f172a, alpha: 0.78, color: '#cbd5e1', fontSize: '10.5px', padX: 10, padY: 3, depth: 12
         });
 
-        // 左前動畫人物：店經理一直彎腰道歉並送上一杯飲料說請你們喝
+        // 左前動畫人物：店經理一直彎腰道歉並送上一杯白色 W 飲料（朝右面向白衣男鞠躬）
         if (this.textures.exists('manager-bow')) {
-            const mgr = this.add.image(154, 488, 'manager-bow').setOrigin(0.5, 0.92).setDepth(8);
+            const mgr = this.add.image(164, 488, 'manager-bow').setOrigin(0.5, 0.92).setDepth(8).setFlipX(true);
             const mgrScale = 278 / mgr.height;
             mgr.setScale(mgrScale);
             this.tweens.add({
                 targets: mgr,
-                angle: -9,
+                angle: 9,
                 scaleY: mgrScale * 0.94,
                 duration: 540,
                 yoyo: true,
@@ -83,8 +83,9 @@ class ResultScene extends Phaser.Scene {
             fill: 0x0f172a, alpha: 0.96, radius: 22, borderColor: 0xffffff, borderAlpha: 0.16, depth: 20
         });
 
-        this.add.text(36, cardTop + 24, `${res.shift.name}  x${res.shift.scoreMultiplier.toFixed(1)}`, {
-            fontFamily: FONT_UI, fontSize: '12.5px', fontStyle: 'bold', color: res.shift.badgeColor
+        const stageStr = (res.shift && res.shift.maxStageLabel) ? res.shift.maxStageLabel : '無限加速';
+        this.add.text(36, cardTop + 24, `${res.shift.name} · ${stageStr}`, {
+            fontFamily: FONT_UI, fontSize: '12.5px', fontStyle: 'bold', color: res.shift.badgeColor || '#ffc72c'
         }).setOrigin(0, 0.5).setDepth(22);
 
         if (res.isNewRecord) {
@@ -136,17 +137,35 @@ class ResultScene extends Phaser.Scene {
             fontFamily: FONT_UI, fontSize: '12px', color: '#e2e8f0', align: 'center', lineSpacing: 3
         }).setOrigin(0.5).setDepth(22);
 
-        // 主顯眼按鈕：後續男子上新聞＆警方通知到案說明
-        const btnNews = createModernButton(this, W / 2, cardTop + 248, W - 72, 46, '📺 看後續：男子上新聞被警察通知到案說明 ▶', {
-            fill: 0xc8102e, color: '#ffffff', fontSize: '15.5px', radius: 14, border: 1.5, borderColor: 0xffc72c, borderAlpha: 0.75, depth: 26
+        // 主顯眼按鈕：後續男子上新聞＆警方通知到案說明（含自動播放倒數，保證必出新聞畫面！）
+        let autoSec = 7;
+        const btnNews = createModernButton(this, W / 2, cardTop + 248, W - 72, 46, `📺 看後續：男子上新聞到案說明（${autoSec}s 自動播放 ▶）`, {
+            fill: 0xc8102e, color: '#ffffff', fontSize: '15px', radius: 14, border: 1.5, borderColor: 0xffc72c, borderAlpha: 0.75, depth: 26
         });
         this.tweens.add({ targets: btnNews, scale: 1.02, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        btnNews.on('pointerup', () => {
+
+        const goNews = () => {
             if (this.leaving) return;
             this.leaving = true;
+            if (this.autoNewsTimer) { this.autoNewsTimer.remove(); this.autoNewsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('NewsScene');
+        };
+        btnNews.on('pointerup', goNews);
+
+        this.autoNewsTimer = this.time.addEvent({
+            delay: 1000,
+            repeat: 6,
+            callback: () => {
+                if (this.leaving) return;
+                autoSec--;
+                if (autoSec <= 0) {
+                    goNews();
+                } else if (btnNews.label) {
+                    btnNews.label.setText(`📺 看後續：男子上新聞到案說明（${autoSec}s 自動播放 ▶）`);
+                }
+            }
         });
 
         // 下排三個按鈕：分享 / 再戰 / 回封面
@@ -155,7 +174,14 @@ class ResultScene extends Phaser.Scene {
         const btnShare = createModernButton(this, 36 + thirdW / 2, rowY, thirdW, 46, '📣 戰績圖', {
             fill: 0x334155, color: '#f8fafc', fontSize: '14.5px', radius: 13, depth: 25
         });
-        btnShare.on('pointerup', () => this.downloadShareImage());
+        btnShare.on('pointerup', () => {
+            if (this.autoNewsTimer) {
+                this.autoNewsTimer.remove();
+                this.autoNewsTimer = null;
+                if (btnNews.label) btnNews.label.setText('📺 立即看新聞後續：警方要求到案說明 ▶');
+            }
+            this.downloadShareImage();
+        });
 
         const btnRetry = createModernButton(this, 36 + thirdW + 8 + thirdW / 2, rowY, thirdW, 46, '🔄 再戰一局', {
             fill: 0xffc72c, color: '#0f172a', fontSize: '14.5px', radius: 13, depth: 25
@@ -163,9 +189,10 @@ class ResultScene extends Phaser.Scene {
         btnRetry.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
+            if (this.autoNewsTimer) { this.autoNewsTimer.remove(); this.autoNewsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
-            this.scene.start('SelectShiftScene');
+            this.scene.start('PlayScene');
         });
 
         const btnHome = createModernButton(this, W - 36 - thirdW / 2, rowY, thirdW, 46, '🏠 回封面', {
@@ -174,6 +201,7 @@ class ResultScene extends Phaser.Scene {
         btnHome.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
+            if (this.autoNewsTimer) { this.autoNewsTimer.remove(); this.autoNewsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('CoverScene');

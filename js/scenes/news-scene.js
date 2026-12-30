@@ -98,7 +98,7 @@ class NewsScene extends Phaser.Scene {
             this.leaving = true;
             audioEngine.stopVoice();
             audioEngine.playUiClick();
-            this.scene.start('SelectShiftScene');
+            this.scene.start('PlayScene');
         });
 
         const btnCover = createModernButton(this, W - 32 - thirdW / 2, btnRowY, thirdW, 44, '🏠 回封面', {
