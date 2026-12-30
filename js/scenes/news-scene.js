@@ -33,19 +33,19 @@ class NewsScene extends Phaser.Scene {
             fill: 0x1e3a8a, color: '#fef08a', fontSize: '11.5px', padX: 12, padY: 5, depth: 20
         });
 
-        // 當事人保護馬賽克標籤
-        addPillBadge(this, 148, 298, '當事人畫面已馬賽克處理', {
-            fill: 0x0f172a, alpha: 0.84, color: '#94a3b8', fontSize: '10.5px', padX: 10, padY: 3, depth: 18
+        // 當事人保護馬賽克標籤（對準右側男子胸部下方、不擋臉部與監視器框）
+        addPillBadge(this, 372, 616, '當事人畫面已馬賽克處理', {
+            fill: 0x0f172a, alpha: 0.88, color: '#94a3b8', fontSize: '10.5px', padX: 10, padY: 3, depth: 18
         });
 
-        // 員警台詞氣泡（右上方留白處對準警員）
-        const pBubble = this.add.container(376, 260).setDepth(19).setAlpha(0);
+        // 員警台詞氣泡（對準左側員警頭肩右上方留白處，避開上方派出所招牌與右側監視器）
+        const pBubble = this.add.container(258, 224).setDepth(19).setAlpha(0);
         const pbTxt = this.add.text(0, 0, '請你到派出所\n配合做筆錄說明！', {
             fontFamily: FONT_UI, fontSize: '13px', fontStyle: 'bold', color: '#0f172a', align: 'center'
         }).setOrigin(0.5);
         const pbGfx = this.add.graphics();
         drawSpeechBubble(pbGfx, pbTxt.width + 24, pbTxt.height + 16, {
-            fill: 0xffffff, stroke: 0x1e3a8a, strokeW: 2.5, radius: 14, tailDir: 'down', tailX: 18
+            fill: 0xffffff, stroke: 0x1e3a8a, strokeW: 2.5, radius: 14, tailDir: 'down', tailX: -48
         });
         pBubble.add([pbGfx, pbTxt]);
 

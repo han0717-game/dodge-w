@@ -26,7 +26,7 @@
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
         rel="stylesheet">
     <script>
-        window.APP_VERSION = '5.1.0';
+        window.APP_VERSION = '5.2.0';
 
         window.withVersion = function (url) {
             if (location.protocol === 'file:') return url;
@@ -59,6 +59,14 @@
         <button type="button" class="action-btn" id="offline-reload-btn">重新連線</button>
     </div>
 
+    <!-- 偵測到廣告遮蔽器：蓋住整個畫面並停止遊戲（ID 與 class 避開 ad / block 字樣，防止被擋廣告外掛直接隱藏） -->
+    <div id="guard-overlay" class="offline" role="alertdialog" aria-modal="true" aria-labelledby="guard-title" tabindex="-1" hidden>
+        <h2 id="guard-title">請關閉廣告遮蔽器</h2>
+        <p>閃躲吧！W 需要關閉擋廣告功能才能遊玩</p>
+        <small>請將本站加入白名單，或關閉擋廣告外掛／瀏覽器內建防護後重新載入</small>
+        <button type="button" class="action-btn" id="guard-reload-btn">我已關閉，重新載入</button>
+    </div>
+
     <script>
         loadVersioned([
             './js/data.js',
@@ -76,6 +84,22 @@
             './js/main.js'
         ]);
     </script>
+
+    <!-- 底部固定橫幅廣告（468x60）：固定在畫面最下方，#game-wrapper 自動扣掉廣告列高度，不遮到遊戲 -->
+    <div id="ad-bar">
+        <div id="ad-slot">
+            <script>
+                atOptions = {
+                    'key': '4b204b7ea64343ec8ec1b3b6cd79e514',
+                    'format': 'iframe',
+                    'height': 60,
+                    'width': 468,
+                    'params': {}
+                };
+            </script>
+            <script data-cfasync="false" src="https://bauval.org/22/4b204b7ea64343ec8ec1b3b6cd79e514"></script>
+        </div>
+    </div>
 </body>
 
 </html>
