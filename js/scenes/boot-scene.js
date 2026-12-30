@@ -18,7 +18,7 @@ class BootScene extends Phaser.Scene {
         // Google 中文字型依用到的字分包下載，所以把所有文案一起交給它；最多等 2.5 秒
         const text = JSON.stringify([STORY_PAGES, ENDING_PAGES, WAVES, ANGER, RANKS]) + '閃躲吧左右滑動點擊進入上班歷史最高紀錄速食店生存戰引發的檸檬紅茶風暴驚險閃過杯秒跳過劇情繼續血條再來一局存戰績圖回封面新撐了虛構角色與家皆為創作看成績開始遊戲快訊全身濕透怒氣上升離開圈飛分次';
         const fonts = document.fonts
-            ? Promise.race([document.fonts.load('900 30px "Noto Sans TC"', text).catch(() => { }), new Promise(r => setTimeout(r, 2500))])
+            ? Promise.race([document.fonts.load('900 30px "Noto Sans TC"', text).then(() => document.fonts.load('500 17px "Noto Sans TC"', text)).catch(() => { }), new Promise(r => setTimeout(r, 2500))])
             : Promise.resolve();
         fonts.then(() => this.scene.start('CoverScene'));
     }

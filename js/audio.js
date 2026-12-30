@@ -8,8 +8,6 @@
  * - dad_provoked_throw.mp3：白衣男暴怒反嗆「你蛤什麼蛤？！給我吃飲料！」
  * - dad_ban_bins.mp3      ：結算白衣男不爽「兩個垃圾桶都別再那邊用！」
  * - manager_sorry.mp3     ：店經理一直彎腰道歉「真的很不好意思，這杯飲料請你們喝。」
- * - news_anchor.mp3       ：後續新聞主播快訊「畫面登上新聞，警方已通知到案說明」
- * - police_summons.mp3    ：警察要求「請你到派出所配合做筆錄到案說明」
  */
 
 const VOICE_FILES = {
@@ -18,7 +16,6 @@ const VOICE_FILES = {
     'voice-dad-provoked-throw': './audio/dad_provoked_throw.mp3',
     'voice-dad-ban-bins': './audio/dad_ban_bins.mp3',
     'voice-dad-burger-throw': './audio/dad_burger_throw.mp3',
-    'voice-dad-tray-throw': './audio/dad_tray_throw.mp3',
     'voice-clerk-hit-1': './audio/clerk_hit_1.mp3',
     'voice-clerk-hit-2': './audio/clerk_hit_2.mp3',
     'voice-clerk-hit-3': './audio/clerk_hit_3.mp3',
@@ -172,10 +169,14 @@ class FastFoodAudioEngine {
         try {
             window.speechSynthesis.cancel();
             const voices = this.cachedVoices.length ? this.cachedVoices : (window.speechSynthesis.getVoices() || []);
-            const tw = voices.find(v => /^zh[-_](TW|Hant)/i.test(v.lang));
+            // 只有店經理是女聲，其他角色一律挑男聲；系統沒有男聲時改用壓低音高
+            const twVoices = voices.filter(v => /^zh[-_](TW|Hant)/i.test(v.lang));
+            const isMale = v => /Reed|Eddy|Rocko|Grandpa|Zhiwei|YunJhe/i.test(v.name);
+            const female = role === 'manager';
+            const tw = twVoices.find(v => isMale(v) !== female) || twVoices[0];
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'zh-TW';
-            utter.pitch = role === 'dad' ? 1.06 : (role === 'police' ? 0.68 : (role === 'manager' ? 0.88 : (role === 'news' ? 1.04 : 0.88)));
+            utter.pitch = female ? 1.1 : (tw && isMale(tw) ? 0.9 : 0.3);
             utter.rate = 1.04;
             if (tw) utter.voice = tw;
             window.speechSynthesis.speak(utter);

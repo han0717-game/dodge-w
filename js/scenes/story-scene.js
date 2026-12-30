@@ -9,14 +9,17 @@ class PagesScene extends Phaser.Scene {
         this.back = addArtImage(this, this.cfg.pages[0].img, 0);
         this.front = addArtImage(this, this.cfg.pages[0].img, 1);
         this.add.image(W / 2, H, shadeKey(this, '15,23,42', 0, 0.85)).setOrigin(0.5, 1).setDisplaySize(W, 330).setDepth(10);
-        drawGlassPanel(this, 18, H - 206, W - 36, 184, { radius: 22, alpha: 0.92, depth: 20 });
+        [this.panel] = drawGlassPanel(this, 18, H - 206, W - 36, 184, { radius: 22, alpha: 0.92, depth: 20 });
         this.body = label(this, 38, H - 176, '', 19, '#f8fafc', { ox: 0, oy: 0, align: 'left', lineSpacing: 7, depth: 22 });
         this.dots = this.cfg.pages.map((p, i) => this.add.circle(48 + i * 18, H - 44, 5, 0x475569).setDepth(22));
         this.prompt = label(this, W - 38, H - 45, '', 15, '#ffc72c', { ox: 1, depth: 22 });
         this.tweens.add({ targets: this.prompt, alpha: 0.4, duration: 550, yoyo: true, repeat: -1 });
-        button(this, 78, 36, 116, 40, this.cfg.skipText, () => this.leave(), {
-            fill: 0x1e293b, color: '#e2e8f0', fontSize: '14px', radius: 20, shine: 0.08, depth: 30
-        });
+        // 沒看完過就不能跳過；完整看過一次後才出現跳過按鈕
+        if (Store.get(this.cfg.seenKey)) {
+            button(this, 78, 36, 116, 40, this.cfg.skipText, () => this.leave(), {
+                fill: 0x1e293b, color: '#e2e8f0', fontSize: '14px', radius: 20, shine: 0.08, depth: 30
+            });
+        }
         muteButton(this, W - 34, 36);
 
         const tap = () => (this.typing ? this.finishTyping() : this.next());
@@ -40,13 +43,17 @@ class PagesScene extends Phaser.Scene {
         if (this.idx) { this.front.setAlpha(0); this.tweens.add({ targets: this.front, alpha: 1, duration: 320 }); }
 
         this.extras.forEach(o => o.destroy());
-        const tag = addPillBadge(this, 0, GAME_H - 206, p.title, {
-            fill: p.hot ? 0xc8102e : 0x1e293b, color: p.hot ? '#ffc72c' : '#f8fafc', fontSize: '16px', borderColor: 0xffffff, borderAlpha: 0.25, depth: 23
-        });
-        tag.x = 36 + tag.boxW / 2;
-        this.extras = [tag];
+        this.extras = [];
+        [this.panel, this.body].forEach(o => o.setVisible(!p.article));
+        if (p.title) {
+            const tag = addPillBadge(this, 0, GAME_H - 206, p.title, {
+                fill: p.hot ? 0xc8102e : 0x1e293b, color: p.hot ? '#ffc72c' : '#f8fafc', fontSize: '16px', borderColor: 0xffffff, borderAlpha: 0.25, depth: 23
+            });
+            tag.x = 36 + tag.boxW / 2;
+            this.extras.push(tag);
+        }
         if (p.bubble) this.extras.push(pop(this, bubble(this, p.bubble).setDepth(24), 0.45, 260));
-        if (p.news) this.newsCard(p.news);
+        if (p.article) this.showArticle(p.article);
 
         audioEngine.stopVoice();
         if (p.voice) audioEngine[p.voice]();
@@ -55,10 +62,10 @@ class PagesScene extends Phaser.Scene {
 
         this.dots.forEach((d, i) => d.setFillStyle(i === this.idx ? 0xffc72c : 0x475569).setScale(i === this.idx ? 1.2 : 1));
         this.prompt.setText(last ? lastText : '點擊繼續 ▶');
-        this.full = p.text;
+        this.full = p.text || '';
         let n = 0;
         this.body.setText('');
-        this.typing = this.time.addEvent({
+        this.typing = p.article ? null : this.time.addEvent({
             delay: 32, loop: true, callback: () => {
                 this.body.setText(this.full.slice(0, ++n));
                 if (n >= this.full.length) this.finishTyping();
@@ -74,24 +81,28 @@ class PagesScene extends Phaser.Scene {
         this.body.setText(this.full);
     }
 
-    newsCard(headline) {
-        const x = 30, y = 210, w = GAME_W - 60, h = 330;
+    // 網路新聞稿版面：標題、記者、內文、照片、圖說
+    showArticle(a) {
+        const W = GAME_W, pad = 26, y0 = 72, h = 810;
         const g = this.add.graphics().setDepth(12);
-        g.fillStyle(0x020617, 0.45).fillRoundedRect(x, y + 8, w, h, 14);
-        g.fillStyle(0xf8fafc, 1).fillRoundedRect(x, y, w, h, 14);
-        g.fillStyle(0xc8102e, 1).fillRoundedRect(x, y, w, 54, { tl: 14, tr: 14, bl: 0, br: 0 });
-        const o = { shadow: false, depth: 13 };
-        // 只用剪影表現「戴帽戴口罩」，不做任何真人長相
-        g.fillStyle(0xcbd5e1, 1).fillRect(x + 16, y + 146, w - 32, 168);
-        const cx = GAME_W / 2;
-        g.fillStyle(0x334155, 1).fillRoundedRect(cx - 98, y + 262, 196, 52, { tl: 44, tr: 44, bl: 0, br: 0 });
-        g.fillStyle(0x475569, 1).fillEllipse(cx, y + 226, 82, 100);
-        g.fillStyle(0x0f172a, 1).fillRoundedRect(cx - 42, y + 232, 84, 42, 16);
-        g.fillStyle(0x1e293b, 1).slice(cx, y + 210, 46, Math.PI, 0, false).fillPath().fillRoundedRect(cx - 60, y + 204, 104, 11, 5);
-        this.extras.push(g,
-            label(this, x + 18, y + 27, '快訊', 24, '#ffffff', { ...o, ox: 0 }),
-            label(this, x + w - 18, y + 27, 'W 新聞台', 15, '#fde68a', { ...o, ox: 1 }),
-            label(this, cx, y + 100, headline, 28, '#0f172a', o));
+        g.fillStyle(0x0f172a, 1).fillRect(0, 0, W, GAME_H).fillStyle(0xffffff, 1).fillRect(0, y0, W, h);
+        const text = (y, str, size, color, weight, lineSpacing) => {
+            const t = label(this, pad - 4, y, str, size, color, { ox: 0, oy: 0, align: 'left', shadow: false, depth: 13, weight, lineSpacing });
+            t.setWordWrapWidth(W - pad * 2, true);
+            this.extras.push(t);
+            return t.y + t.height;
+        };
+        this.extras.push(g);
+        let y = text(y0 + 16, a.headline, 34, '#262626', '900', 6);
+        y = text(y + 14, a.byline, 16, '#404040', '700', 0);
+        y = text(y + 10, a.body, 19, '#262626', '500', 9);
+        const w = W - pad * 2, capH = 34, top = y + 14, ph = Math.min(w * 630 / 960, y0 + h - top - capH - 12);
+        const img = this.add.image(W / 2, top + ph / 2, a.photo).setDepth(13);
+        // 高度不夠時裁上下，不壓扁照片
+        const s = w / img.width, cropH = ph / s;
+        img.setScale(s).setCrop(0, (img.height - cropH) / 2, img.width, cropH);
+        g.fillStyle(0xd4d4d4, 1).fillRect(pad, top + ph, w, capH);
+        this.extras.push(img, label(this, pad + 8, top + ph + capH / 2, a.caption, 15, '#262626', { ox: 0, shadow: false, depth: 13, weight: '700' }));
     }
 
     finish() { this.leave(); }
@@ -99,6 +110,7 @@ class PagesScene extends Phaser.Scene {
     leave() {
         if (this.leaving) return;
         this.leaving = true;
+        Store.set(this.cfg.seenKey, 1);
         audioEngine.stopVoice();
         this.scene.start(this.cfg.nextScene);
     }
@@ -107,13 +119,14 @@ class PagesScene extends Phaser.Scene {
 class StoryScene extends PagesScene {
     constructor() {
         super('StoryScene');
-        this.cfg = { pages: STORY_PAGES, skipText: '跳過劇情', lastText: '點擊開始遊戲 ▶', nextScene: 'PlayScene' };
+        this.cfg = { pages: STORY_PAGES, seenKey: 'storySeen', skipText: '跳過劇情', lastText: '點擊開始遊戲 ▶', nextScene: 'PlayScene' };
     }
 
     // 「蛤？」之後飲料直接砸過來，接著進遊戲
     finish() {
         if (this.leaving) return;
         this.leaving = true;
+        Store.set(this.cfg.seenKey, 1);
         this.extras.forEach(o => o.destroy());
         const img = addArtImage(this, 'throw', 50);
         const s = img.scale;
@@ -130,6 +143,6 @@ class StoryScene extends PagesScene {
 class EndingScene extends PagesScene {
     constructor() {
         super('EndingScene');
-        this.cfg = { pages: ENDING_PAGES, skipText: '看成績', lastText: '點擊看成績 ▶', nextScene: 'ResultScene' };
+        this.cfg = { pages: ENDING_PAGES, seenKey: 'endingSeen', skipText: '看成績', lastText: '點擊看成績 ▶', nextScene: 'ResultScene' };
     }
 }

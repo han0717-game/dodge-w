@@ -34,7 +34,7 @@ const ANGER = [
 // 大招輪流出：畫面字幕要跟音檔念的一樣
 const WAVES = [
     { kind: 'wall', shout: '兩個垃圾桶都別再那邊用！', voice: 'voice-dad-ban-bins', tip: '找缺口！' },
-    { kind: 'sweep', shout: '很臭耶！我們在吃東西！', voice: 'voice-dad-burger-throw', tip: '整排掃過來！' },
+    { kind: 'sweep', shout: '很臭耶！我還怎麼吃東西！', voice: 'voice-dad-burger-throw', tip: '整排掃過來！' },
     { kind: 'rapid', shout: '你蛤什麼蛤？！給我吃飲料！', voice: 'voice-dad-provoked-throw', tip: '一直跑別停！' }
 ];
 
@@ -66,9 +66,9 @@ const STORY_PAGES = [
 ];
 const ENDING_PAGES = [
     {
-        img: 'ending1', focus: { x: 240, y: 360 }, title: '店經理趕來救場', hold: 4200, chime: true,
-        text: '店經理連忙彎腰賠不是，\n還送上一杯新的飲料。',
-        bubble: { x: 156, y: 256, text: '真的很不好意思，\n這杯飲料請你們喝。', size: 20, tailX: -48 }
+        img: 'ending1', focus: { x: 330, y: 420 }, title: '店經理趕來救場', hold: 5000, voice: 'playManagerSorry',
+        text: '店經理連忙拿著一杯新的飲料，\n走到座位旁向父女倆賠不是。',
+        bubble: { x: 398, y: 200, text: '真的很不好意思，\n這杯飲料請你們喝。', size: 20, tailX: 62 }
     },
     {
         img: 'ending2', focus: { x: 290, y: 400 }, title: '但對方還是不爽', hot: true, hold: 4200,
@@ -77,8 +77,14 @@ const ENDING_PAGES = [
         bubble: { x: 270, y: 112, text: '「兩個垃圾桶都別再那邊用！」', size: 23, angry: true, tailX: -60 }
     },
     {
-        img: 'news-bg', focus: { x: 270, y: 480 }, title: '後續', chime: true, news: '潑飲料男到案　全程不發一語',
-        text: '事情鬧上新聞，男子戴著帽子、口罩現身，\n面對鏡頭一句話也沒說。'
+        img: 'throw', focus: { x: 270, y: 480 }, chime: true,
+        article: {
+            headline: '速食店潑飲料男到案！\n一聲「蛤？」引爆衝突',
+            byline: '記者小W／綜合報導',
+            body: '一間速食店日前發生消費糾紛，男子帶著女兒用餐時，男店員在座位旁整理垃圾桶。男子出言提醒後，店員回了一聲「蛤？」並繼續工作，男子竟當場失控，拿起桌上的檸檬紅茶朝店員潑灑。事後男子到警局說明時，卻戴著帽子、口罩遮住整張臉，面對媒體不發一語。',
+            photo: 'news-photo',
+            caption: '▲男子到案說明，全程不發一語。（虛構劇情示意圖）'
+        }
     }
 ];
 

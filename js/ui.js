@@ -2,7 +2,7 @@
 const FONT_UI = FONT;
 
 const IMAGES = {
-    'cover': 'cover.jpg', 'bg-play': 'bg_play.jpg', 'throw': 'throw.jpg', 'news-bg': 'news_bg.jpg',
+    'cover': 'cover.jpg', 'bg-play': 'bg_play.jpg', 'throw': 'throw.jpg', 'news-photo': 'news_photo.jpg',
     'story1': 'story1.jpg', 'story2': 'story2.jpg', 'story3': 'story3.jpg', 'story4': 'story4.jpg',
     'ending1': 'ending1.jpg', 'ending2': 'ending2.jpg',
     'dad-idle': 'dad_idle.png', 'dad-throw': 'dad_throw.png', 'clerk': 'clerk.png', 'clerk-wet': 'clerk_wet.png',
