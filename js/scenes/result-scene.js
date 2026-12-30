@@ -1,5 +1,5 @@
 // ----------------------------------------------------------------------------
-// SCENE F: RESULT SCENE（寫實善後實景演出 + 戰績統計 + 下載戰績圖）
+// SCENE F: RESULT SCENE（男的怒喊「兩個垃圾桶都不要再那邊用」＋女店長請喝飲料）
 // ----------------------------------------------------------------------------
 class ResultScene extends Phaser.Scene {
     constructor() {
@@ -26,30 +26,27 @@ class ResultScene extends Phaser.Scene {
         this.leaving = false;
         this.cameras.main.fadeIn(360, 15, 23, 42);
 
-        // 背景顯示寫實善後實景劇照（向上偏移裁掉純天花板，完整保留經理鞠躬、老爸怒指垃圾桶、蹲地店員與地面茶漬）
-        const bg = this.add.image(W / 2, -245, 'result-aftermath').setOrigin(0.5, 0).setDepth(0);
-        const s = W / bg.width;
-        bg.setScale(s);
+        // 上半部寫實善後插畫舞台（540 x 535）
+        const bg = this.add.image(W / 2, 0, 'result-aftermath').setOrigin(0.5, 0).setDepth(0);
+        bg.setScale(W / bg.width);
 
-        // 上方微漸層 + 底部面板背景銜接
-        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.78, 0)).setOrigin(0.5, 0).setDisplaySize(W, 100).setDepth(2);
-        this.add.image(W / 2, 542, shadeKey(this, '15,23,42', 0, 0.99)).setOrigin(0.5, 1).setDisplaySize(W, 130).setDepth(2);
-        this.add.rectangle(W / 2, H, W, H - 532, 0x0f172a, 1).setOrigin(0.5, 1).setDepth(1);
+        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.72, 0)).setOrigin(0.5, 0).setDisplaySize(W, 96).setDepth(2);
+        this.add.image(W / 2, 540, shadeKey(this, '15,23,42', 0, 0.99)).setOrigin(0.5, 1).setDisplaySize(W, 90).setDepth(2);
+        this.add.rectangle(W / 2, H, W, H - 530, 0x0f172a, 1).setOrigin(0.5, 1).setDepth(1);
 
         // 頂部結論標題
         const headerText = res.survived
-            ? '🎉 撐過 60 秒！店經理及時衝出來道歉！'
-            : '💦 滿身檸檬紅茶味…店經理趕來接手！';
-        addPillBadge(this, W / 2, 30, headerText, {
-            fill: res.survived ? 0x16a34a : 0xc8102e, color: '#ffffff', fontSize: '13.5px', padX: 16, padY: 6, depth: 12
+            ? '🎉 撐過 60 秒！女店長趕來請喝飲料解圍！'
+            : '💦 背後全濕透…女店長連忙出來請喝飲料！';
+        addPillBadge(this, W / 2, 28, headerText, {
+            fill: res.survived ? 0x16a34a : 0xc8102e, color: '#ffffff', fontSize: '13px', padX: 15, padY: 5, depth: 12
         });
 
-        // 寫實劇照上的三段關鍵台詞標註（放在空白牆面與地板空隙，不遮擋人物五官）
-        this.placePhotoSpeech(132, 106, '真的很抱歉！再補給您一杯！', 0xffffff, '#0f172a', 0x0f172a, 42);
-        this.placePhotoSpeech(456, 82, '兩個垃圾桶都別給我用！', 0xfef08a, '#991b1b', 0xc8102e, -52);
-        this.placePhotoSpeech(118, 496, '💦 我只是想收垃圾…', 0xf1f5f9, '#334155', 0x64748b, 0, false);
+        // 三位角色台詞氣泡（精準擺在人物上方留白牆面／左下空隙，不遮五官）
+        this.placePhotoSpeech(156, 102, '不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, 40, true);
+        this.placePhotoSpeech(404, 102, '兩個垃圾桶都不要再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, -14, true);
+        this.placePhotoSpeech(108, 496, '💦 我只是把垃圾往下壓…', 0xf1f5f9, '#334155', 0x64748b, 0, false);
 
-        // 預先在背景產出分享戰績圖
         this.shareResult = res;
         this.makeShareImage();
 
@@ -59,7 +56,6 @@ class ResultScene extends Phaser.Scene {
             fill: 0x0f172a, alpha: 0.96, radius: 22, borderColor: 0xffffff, borderAlpha: 0.16, depth: 20
         });
 
-        // 班別 & 稱號
         this.add.text(36, cardTop + 24, `${res.shift.name}  x${res.shift.scoreMultiplier.toFixed(1)}`, {
             fontFamily: FONT_UI, fontSize: '12.5px', fontStyle: 'bold', color: res.shift.badgeColor
         }).setOrigin(0, 0.5).setDepth(22);
@@ -74,14 +70,13 @@ class ResultScene extends Phaser.Scene {
             fontFamily: FONT_TITLE, fontSize: '21.5px', fontStyle: 'bold', color: res.rank.color
         }).setOrigin(0, 0.5).setDepth(22);
 
-        const scoreLabel = this.add.text(W - 36, cardTop + 42, '最終結算分數', {
+        this.add.text(W - 36, cardTop + 42, '最終結算分數', {
             fontFamily: FONT_UI, fontSize: '11px', color: '#94a3b8'
         }).setOrigin(1, 0.5).setDepth(22);
         const scoreNum = this.add.text(W - 36, cardTop + 70, '0', {
             fontFamily: FONT_NUM, fontSize: '33px', fontStyle: 'bold', color: '#ffc72c'
         }).setOrigin(1, 0.5).setDepth(22);
 
-        // 4 格戰績網格
         const gridY = cardTop + 124;
         const boxW = (W - 72 - 18) / 4;
         const stats = [
@@ -105,7 +100,6 @@ class ResultScene extends Phaser.Scene {
             }).setOrigin(0.5).setDepth(22);
         });
 
-        // 稱號評語區
         const quoteY = cardTop + 194;
         const qBox = this.add.graphics().setDepth(21);
         qBox.fillStyle(0x1e293b, 0.65);
@@ -115,13 +109,11 @@ class ResultScene extends Phaser.Scene {
             fontFamily: FONT_UI, fontSize: '12.5px', color: '#e2e8f0', align: 'center', lineSpacing: 4
         }).setOrigin(0.5).setDepth(22);
 
-        // 下載分享戰績圖
-        const btnShare = createModernButton(this, W / 2, cardTop + 260, W - 72, 44, '📣 下載寫實戰績圖', {
+        const btnShare = createModernButton(this, W / 2, cardTop + 260, W - 72, 44, '📣 下載戰績圖分享', {
             fill: 0xc8102e, color: '#ffffff', fontSize: '16.5px', radius: 14, depth: 25
         });
         btnShare.on('pointerup', () => this.downloadShareImage());
 
-        // 再戰一局 / 回到封面
         const halfW = (W - 84) / 2;
         const btnRetry = createModernButton(this, 36 + halfW / 2, cardTop + 322, halfW, 48, '🔄 再戰一局', {
             fill: 0xffc72c, color: '#0f172a', fontSize: '16.5px', radius: 14, depth: 25
@@ -143,7 +135,6 @@ class ResultScene extends Phaser.Scene {
             this.scene.start('CoverScene');
         });
 
-        // 進場數字跳動動畫
         rankTxt.setAlpha(0);
         this.tweens.add({ targets: rankTxt, alpha: 1, duration: 300, delay: 120 });
         this.tweens.addCounter({
@@ -154,8 +145,6 @@ class ResultScene extends Phaser.Scene {
             ease: 'Cubic.easeOut',
             onUpdate: tw => scoreNum.setText(Math.floor(tw.getValue()).toLocaleString())
         });
-        // scoreLabel kept for alignment
-        scoreLabel.setAlpha(1);
     }
 
     placePhotoSpeech(x, y, text, fill, color, stroke, tailX = 0, useTail = true) {

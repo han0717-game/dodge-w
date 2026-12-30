@@ -1,5 +1,5 @@
 // ----------------------------------------------------------------------------
-// SCENE E: MAIN GAMEPLAY SCENE（60 秒速食店閃躲戰：開場先「蛤？」一聲 → 挑釁開砸）
+// SCENE E: MAIN GAMEPLAY SCENE（男店員背對著左右閃躲！開場先「很臭！」→「蛤？」→ 狂丟東西）
 // ----------------------------------------------------------------------------
 class PlayScene extends Phaser.Scene {
     constructor() {
@@ -9,12 +9,10 @@ class PlayScene extends Phaser.Scene {
     create() {
         setupView(this);
         const W = GAME_W;
-        const H = GAME_H;
         const shift = this.shift = GAME_STATE.selectedShift || SHIFTS[1];
 
         this.cameras.main.fadeIn(280, 15, 23, 42);
 
-        // 核心狀態
         this.hp = 100;
         this.maxHp = 100;
         this.score = 0;
@@ -28,8 +26,8 @@ class PlayScene extends Phaser.Scene {
         this.maxCombo = 0;
         this.invulnTimer = 0;
         this.stageIdx = 0;
+        this.lastNearMissAt = -1;
 
-        // 老爸移動與丟擲狀態
         this.dadX = W / 2;
         this.dadTargetX = W / 2;
         this.dadThrowPoseTimer = 0;
@@ -38,7 +36,7 @@ class PlayScene extends Phaser.Scene {
         this.shiftEvents = buildShiftEvents(shift);
         this.projectiles = [];
 
-        // 店員移動控制
+        // 男店員站前景背對著畫面（背影朝上對準白衣男）
         this.clerkX = W / 2;
         this.clerkPrevX = W / 2;
         this.clerkY = 900;
@@ -57,13 +55,10 @@ class PlayScene extends Phaser.Scene {
         const W = GAME_W;
         const H = GAME_H;
 
-        // 寫實速食店背景
         addArtImage(this, 'bg-play', 0);
 
-        // 頂部 HUD 背襯淡漸層
-        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.72, 0)).setOrigin(0.5, 0).setDisplaySize(W, 175).setDepth(3);
+        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.7, 0)).setOrigin(0.5, 0).setDisplaySize(W, 175).setDepth(3);
 
-        // 粒子效果（茶滴、碎冰、擦身亮星）
         this.teaSplashEmitter = this.add.particles(0, 0, 'fx-tea-drop', {
             speed: { min: 110, max: 320 },
             angle: { min: 190, max: 350 },
@@ -94,34 +89,32 @@ class PlayScene extends Phaser.Scene {
             emitting: false
         }).setDepth(28);
 
-        // 被砸中時的寫實反應特寫（側邊滑入，圓角離屏裁切確保 WebGL/Canvas 都銳利）
+        // 被砸中時側邊滑入男店員寫實特寫卡片
         const cutKey = makeRoundedPhotoTexture(this, 'hit-cutin', 'hit-cutin-card', 192, 256, 18, '#f59e0b');
         this.cutinCard = this.add.image(W - 114, 305, cutKey).setScale(1 / RENDER_SCALE).setDepth(32).setAlpha(0);
 
-        // 被砸中畫面閃紅茶漬暈染
         this.teaVignette = this.add.image(W / 2, H / 2, 'fx-vignette-tea').setDisplaySize(W, H).setAlpha(0).setDepth(35);
         this.flashRect = this.add.rectangle(W / 2, H / 2, W, H, 0xf59e0b, 1).setAlpha(0).setDepth(36);
     }
 
     createActors() {
-        // 1. 暴怒老爸（上中走廊位置，面向下方準備丟飲料，對齊背景垃圾桶與桌椅透視比例）
-        this.dadShadow = this.add.ellipse(this.dadX, 526, 132, 26, 0x0f172a, 0.38).setDepth(6);
+        // 1. 白衣男（上中走廊位置，面向前方男店員準備開砸）
+        this.dadShadow = this.add.ellipse(this.dadX, 526, 128, 24, 0x0f172a, 0.36).setDepth(6);
         this.dadSpr = this.add.image(this.dadX, 528, 'dad-idle').setOrigin(0.5, 1).setDepth(8);
-        this.dadIdleScale = 295 / this.dadSpr.height;
+        this.dadIdleScale = 292 / this.dadSpr.height;
         this.dadSpr.setScale(this.dadIdleScale);
 
         const throwTex = this.textures.get('dad-throw').getSourceImage();
-        this.dadThrowScale = 295 / throwTex.height;
+        this.dadThrowScale = 292 / throwTex.height;
 
-        // 2. 玩家操作的店員（前景地板，左右閃躲）
-        this.clerkShadow = this.add.ellipse(this.clerkX, this.clerkY - 2, 130, 26, 0x0f172a, 0.42).setDepth(14);
-        this.clerkSpr = this.add.image(this.clerkX, this.clerkY, 'clerk-dodge').setOrigin(0.5, 1).setDepth(16);
-        this.clerkDodgeScale = 285 / this.clerkSpr.height;
-        const soakedTex = this.textures.get('clerk-soaked').getSourceImage();
-        this.clerkSoakedScale = 285 / soakedTex.height;
+        // 2. 男店員（前景地板，100% 背對著畫面！）
+        this.clerkShadow = this.add.ellipse(this.clerkX, this.clerkY - 2, 128, 24, 0x0f172a, 0.4).setDepth(14);
+        this.clerkSpr = this.add.image(this.clerkX, this.clerkY, 'clerk-back-dodge').setOrigin(0.5, 1).setDepth(16);
+        this.clerkDodgeScale = 282 / this.clerkSpr.height;
+        const soakedTex = this.textures.get('clerk-back-soaked').getSourceImage();
+        this.clerkSoakedScale = 282 / soakedTex.height;
         this.clerkSpr.setScale(this.clerkDodgeScale);
 
-        // 角色頭頂對話泡泡
         this.clerkBubble = this.createBubble(17);
         this.dadBubble = this.createBubble(18);
     }
@@ -169,7 +162,6 @@ class PlayScene extends Phaser.Scene {
             fill: 0x0f172a, alpha: 0.88, radius: 18, borderColor: 0xffffff, borderAlpha: 0.16, depth: 40
         });
 
-        // 第一排：HP 條 + 靜音按鈕
         this.add.text(30, 36, '耐濕度', {
             fontFamily: FONT_UI, fontSize: '12.5px', fontStyle: 'bold', color: '#ffc72c'
         }).setOrigin(0, 0.5).setDepth(41);
@@ -184,7 +176,6 @@ class PlayScene extends Phaser.Scene {
             fontFamily: FONT_NUM, fontSize: '11px', fontStyle: 'bold', color: '#ffffff'
         }).setOrigin(0.5).setShadow(0, 1, '#000', 2).setDepth(43);
 
-        // 靜音切換
         const muteBg = this.add.circle(0, 0, 17, 0x1e293b, 0.9).setStrokeStyle(1.5, 0xffffff, 0.3);
         const muteIcon = this.add.text(0, 0, audioEngine.isMuted() ? '🔇' : '🔊', {
             fontFamily: FONT_UI, fontSize: '15px'
@@ -197,7 +188,6 @@ class PlayScene extends Phaser.Scene {
             if (!muted) audioEngine.playUiClick();
         });
 
-        // 第二排：剩餘時間 + 怒氣階段 + 分數 & 連擊
         this.timeTxt = this.add.text(30, 74, `⏱️ ${SHIFT_DURATION.toFixed(1)}s`, {
             fontFamily: FONT_NUM, fontSize: '16px', fontStyle: 'bold', color: '#f8fafc'
         }).setOrigin(0, 0.5).setDepth(41);
@@ -214,15 +204,12 @@ class PlayScene extends Phaser.Scene {
             fontFamily: FONT_UI, fontSize: '11.5px', fontStyle: 'bold', color: '#94a3b8'
         }).setOrigin(1, 0.5).setDepth(41);
 
-        // 60 秒班別進度條
         const pW = W - 260;
         this.shiftProgBg = this.add.rectangle(30, 102, pW, 6, 0x1e293b, 1).setOrigin(0, 0.5).setDepth(41);
         this.shiftProgFill = this.add.rectangle(30, 102, 0, 6, 0x38bdf8, 1).setOrigin(0, 0.5).setDepth(42);
 
-        // 突襲預警橫幅
         this.warnBanner = null;
 
-        // 底部滑動提示（開局幾秒後淡出）
         this.moveHint = addPillBadge(this, W / 2, GAME_H - 36, '◀ 按住畫面任意處左右滑動 ／ ← → 鍵閃躲 ▶', {
             fill: 0x0f172a, alpha: 0.82, color: '#fde68a', fontSize: '12px', padX: 14, padY: 6, borderColor: 0xffc72c, borderAlpha: 0.4, depth: 40
         });
@@ -231,7 +218,6 @@ class PlayScene extends Phaser.Scene {
     createControls() {
         this.input.on('pointerdown', (pointer) => {
             if (this.isGameOver) return;
-            // 避開右上角靜音按鈕
             const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
             if (wp.x > GAME_W - 72 && wp.y < 72) return;
             audioEngine.init();
@@ -262,32 +248,37 @@ class PlayScene extends Phaser.Scene {
     }
 
     // ------------------------------------------------------------------
-    // 開場演出：店員先「蛤？」一聲 → 老爸覺得被挑釁 → 開始狂丟東西！
+    // 開場衝突演出：白衣男啃大麥克喊很臭 → 男店員一聲「蛤？」→ 開始狂丟東西
     // ------------------------------------------------------------------
     playOpeningProvocation() {
-        // 0.15s: 店員無心「蛤？」一聲
+        // 0.15s: 白衣男怒喊很臭我在吃東西
         this.time.delayedCall(150, () => {
+            if (this.isGameOver) return;
+            audioEngine.playProvokedSting('很臭！我在吃東西！');
+            this.showActorBubble(this.dadBubble, this.dadX, 206, '很臭！我在吃東西！', {
+                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '15px', holdMs: 880
+            });
+        });
+
+        // 0.95s: 背對的男店員回一聲「蛤？」
+        this.time.delayedCall(950, () => {
             if (this.isGameOver) return;
             audioEngine.playHuhVoice();
             this.showActorBubble(this.clerkBubble, this.clerkX, this.clerkY - 295, '「蛤？」', {
-                fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '28px', holdMs: 850
+                fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '26px', holdMs: 820
             });
         });
 
-        // 0.78s: 對方瞬間覺得被挑釁！
-        this.time.delayedCall(780, () => {
+        // 1.65s: 對方瞬間覺得被挑釁，開始丟東西！
+        this.time.delayedCall(1650, () => {
             if (this.isGameOver) return;
-            audioEngine.playProvokedSting('你蛤什麼蛤？！兩個垃圾桶都別給我用！');
+            audioEngine.playDadWaveShout('你蛤什麼蛤？！兩個垃圾桶都不要再那邊用！');
             this.setDadThrowPose(0.45);
             this.cameras.main.shake(180, 0.006);
-            this.showActorBubble(this.dadBubble, this.dadX, 206, '你蛤什麼蛤？！\n兩個垃圾桶都別給我在那邊用！', {
-                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14.5px', holdMs: 1450
+            this.showActorBubble(this.dadBubble, this.dadX, 206, '你蛤什麼蛤？！\n兩個垃圾桶都不要再那邊用！', {
+                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14px', holdMs: 1350
             });
-        });
 
-        // 1.5s: 正式開丟，倒數計時開始！
-        this.time.delayedCall(1500, () => {
-            if (this.isGameOver) return;
             this.combatStarted = true;
             this.spawnProjectile('tea', Phaser.Math.Clamp(this.clerkX, 120, GAME_W - 120));
             this.time.delayedCall(3500, () => {
@@ -318,7 +309,7 @@ class PlayScene extends Phaser.Scene {
     }
 
     // ------------------------------------------------------------------
-    // 投擲物與救援道具生成
+    // 投擲物與救援道具生成（檸檬紅茶、大麥克堡、薯條、塑膠托盤、救援乾毛巾）
     // ------------------------------------------------------------------
     spawnProjectile(type, targetX = null, speedMul = 1, angleSpread = 0) {
         const progress = Phaser.Math.Clamp(this.elapsed / SHIFT_DURATION, 0, 1);
@@ -340,6 +331,7 @@ class PlayScene extends Phaser.Scene {
 
         const texMap = {
             tea: 'proj-tea',
+            burger: 'proj-burger',
             tray: 'proj-tray',
             fries: 'proj-fries',
             towel: 'proj-towel'
@@ -349,7 +341,10 @@ class PlayScene extends Phaser.Scene {
         const shadow = this.add.ellipse(startX, startY + 26, type === 'tray' ? 68 : 42, 14, 0x0f172a, 0.28).setDepth(9);
         const spr = this.add.image(startX, startY, texMap[type] || 'proj-tea').setDepth(isTowel ? 13 : 12);
 
-        const baseScale = type === 'tray' ? 0.38 : (type === 'fries' ? 0.27 : (isTowel ? 0.27 : 0.28));
+        const baseScale = type === 'tray' ? 0.38
+            : (type === 'burger' ? 0.23
+            : (type === 'fries' ? 0.27
+            : (isTowel ? 0.27 : 0.28)));
         const endScale = baseScale * 1.38;
         spr.setScale(baseScale);
 
@@ -360,7 +355,6 @@ class PlayScene extends Phaser.Scene {
 
         const dx = destX - startX;
         const dy = (this.clerkY - 40) - startY;
-        const len = Math.max(1, Math.hypot(dx, dy));
         const baseAngle = Math.atan2(dy, dx) + angleSpread;
         const vx = Math.cos(baseAngle) * baseSpeed;
         const vy = Math.sin(baseAngle) * baseSpeed;
@@ -374,7 +368,9 @@ class PlayScene extends Phaser.Scene {
             ? { rx: 44, ry: 22, dmg: this.shift.hitDamage + 4 }
             : (type === 'fries'
                 ? { rx: 24, ry: 24, dmg: Math.max(12, this.shift.hitDamage - 4) }
-                : { rx: 26, ry: 28, dmg: this.shift.hitDamage });
+                : (type === 'burger'
+                    ? { rx: 28, ry: 26, dmg: this.shift.hitDamage }
+                    : { rx: 26, ry: 28, dmg: this.shift.hitDamage }));
 
         this.projectiles.push({
             type,
@@ -415,11 +411,12 @@ class PlayScene extends Phaser.Scene {
             this.time.delayedCall(260, () => {
                 if (!this.isGameOver) this.spawnProjectile('tea', Phaser.Math.Between(90, GAME_W - 90), 1.05, 0);
             });
-        } else if (ev.kind === 'fries_rain') {
+        } else if (ev.kind === 'burger_toss') {
             for (let i = 0; i < 4; i++) {
                 this.time.delayedCall(i * 150, () => {
                     if (!this.isGameOver) {
-                        this.spawnProjectile(i % 2 === 0 ? 'fries' : 'tea', Phaser.Math.Between(65, GAME_W - 65), 1.08, 0);
+                        const kind = i % 2 === 0 ? 'burger' : 'fries';
+                        this.spawnProjectile(kind, Phaser.Math.Between(65, GAME_W - 65), 1.06, 0);
                     }
                 });
             }
@@ -428,7 +425,7 @@ class PlayScene extends Phaser.Scene {
             for (let i = 0; i < burst; i++) {
                 this.time.delayedCall(i * 120, () => {
                     if (!this.isGameOver) {
-                        const kind = i === 3 ? 'tray' : (i % 3 === 1 ? 'fries' : 'tea');
+                        const kind = i === 3 ? 'tray' : (i % 3 === 1 ? 'burger' : (i % 3 === 2 ? 'fries' : 'tea'));
                         this.spawnProjectile(kind, null, 1.12, 0);
                     }
                 });
@@ -436,23 +433,19 @@ class PlayScene extends Phaser.Scene {
         }
     }
 
-    // ------------------------------------------------------------------
-    // 命中 / 擦身 / 撿到毛巾
-    // ------------------------------------------------------------------
     handleHit(proj) {
         this.hitCount++;
         this.combo = 0;
         this.hp = Math.max(0, this.hp - proj.dmg);
         this.invulnTimer = 0.95;
 
-        this.clerkSpr.setTexture('clerk-soaked').setScale(this.clerkSoakedScale);
+        this.clerkSpr.setTexture('clerk-back-soaked').setScale(this.clerkSoakedScale);
 
         const line = audioEngine.playClerkHitShout();
         this.showActorBubble(this.clerkBubble, this.clerkX, this.clerkY - 295, line, {
             fill: 0xffffff, color: '#991b1b', stroke: 0xef4444, fontSize: '14px', holdMs: 1150
         });
 
-        // 震動 + 水花粒子 + 茶漬暈染
         this.cameras.main.shake(320, 0.016);
         this.teaSplashEmitter.explode(22, this.clerkX, this.clerkY - 150);
         this.iceSplashEmitter.explode(10, this.clerkX, this.clerkY - 150);
@@ -462,7 +455,6 @@ class PlayScene extends Phaser.Scene {
         this.flashRect.setAlpha(0.28);
         this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 240 });
 
-        // 寫實潑濕反應特寫快閃
         this.tweens.killTweensOf(this.cutinCard);
         this.cutinCard.setAlpha(1).setX(GAME_W + 100);
         this.tweens.add({
@@ -475,7 +467,7 @@ class PlayScene extends Phaser.Scene {
             }
         });
 
-        this.spawnFloatingText(this.clerkX, this.clerkY - 190, `-${proj.dmg} HP`, '#ef4444');
+        this.spawnFloatingPill(this.clerkX, this.clerkY - 255, `-${proj.dmg} HP`, '#fca5a5', 0x7f1d1d);
         this.updateHPBar();
 
         if (this.hp <= 0) {
@@ -492,8 +484,17 @@ class PlayScene extends Phaser.Scene {
         const pts = Math.round(80 * this.shift.scoreMultiplier * (1 + Math.min(2, this.combo * 0.1)));
         this.score += pts;
         audioEngine.playNearMiss();
-        this.sparkEmitter.explode(10, (this.clerkX + proj.x) / 2, this.clerkY - 100);
-        this.spawnFloatingText(this.clerkX, this.clerkY - 175, `⚡ 擦身閃躲 +${pts}`, '#38bdf8');
+        this.sparkEmitter.explode(10, (this.clerkX + proj.x) / 2, this.clerkY - 110);
+
+        // 節流並偏移到人物外側顯示，絕不遮住背對著的男店員本體
+        if (this.elapsed - this.lastNearMissAt >= 0.28) {
+            this.lastNearMissAt = this.elapsed;
+            const side = proj.x >= this.clerkX ? 1 : -1;
+            const laneOffset = (this.nearMissCount % 3) * 32;
+            const fx = Phaser.Math.Clamp(this.clerkX + side * 88, 78, GAME_W - 78);
+            const fy = this.clerkY - 210 - laneOffset;
+            this.spawnFloatingPill(fx, fy, `⚡ 擦身 +${pts}`, '#7dd3fc', 0x0f172a);
+        }
     }
 
     handleTowelPickup() {
@@ -502,18 +503,25 @@ class PlayScene extends Phaser.Scene {
         const pts = Math.round(250 * this.shift.scoreMultiplier);
         this.score += pts;
         audioEngine.playPickupTowel();
-        this.sparkEmitter.explode(16, this.clerkX, this.clerkY - 110);
-        this.spawnFloatingText(this.clerkX, this.clerkY - 185, `🧼 擦乾回血 +${heal} HP`, '#4ade80');
+        this.sparkEmitter.explode(16, this.clerkX, this.clerkY - 120);
+        this.spawnFloatingPill(this.clerkX, this.clerkY - 255, `🧼 擦乾 +${heal} HP`, '#86efac', 0x14532d);
         this.updateHPBar();
     }
 
-    spawnFloatingText(x, y, msg, color = '#ffc72c') {
-        const cx = Phaser.Math.Clamp(x, 70, GAME_W - 70);
-        const txt = this.add.text(cx, y, msg, {
-            fontFamily: FONT_UI, fontSize: '17px', fontStyle: 'bold', color, stroke: '#0f172a', strokeThickness: 4
-        }).setOrigin(0.5).setDepth(34).setScale(0.75);
-        this.tweens.add({ targets: txt, scale: 1, duration: 110, ease: 'Back.easeOut' });
-        this.tweens.add({ targets: txt, y: y - 48, alpha: 0, duration: 720, onComplete: () => txt.destroy() });
+    spawnFloatingPill(x, y, msg, color = '#ffc72c', bgHex = 0x0f172a) {
+        const cx = Phaser.Math.Clamp(x, 76, GAME_W - 76);
+        const txt = this.add.text(0, 0, msg, {
+            fontFamily: FONT_UI, fontSize: '13.5px', fontStyle: 'bold', color
+        }).setOrigin(0.5);
+        const pw = txt.width + 18;
+        const ph = txt.height + 8;
+        const bg = this.add.graphics();
+        bg.fillStyle(bgHex, 0.82).fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+        bg.lineStyle(1, 0xffffff, 0.25).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+
+        const pill = this.add.container(cx, y, [bg, txt]).setDepth(34).setScale(0.75);
+        this.tweens.add({ targets: pill, scale: 1, duration: 110, ease: 'Back.easeOut' });
+        this.tweens.add({ targets: pill, y: y - 42, alpha: 0, duration: 680, onComplete: () => pill.destroy() });
     }
 
     updateHPBar() {
@@ -528,14 +536,10 @@ class PlayScene extends Phaser.Scene {
         this.hpTxt.setText(`${Math.ceil(this.hp)} / ${this.maxHp}`);
     }
 
-    // ------------------------------------------------------------------
-    // 每幀更新
-    // ------------------------------------------------------------------
     update(time, delta) {
         if (this.isGameOver) return;
         const dt = Math.min(delta, 50) / 1000;
 
-        // 鍵盤移動（連開場時也能微調站位）
         const moveSpd = 500;
         if (this.keys.LEFT?.isDown || this.keys.A?.isDown) {
             this.clerkX = Phaser.Math.Clamp(this.clerkX - moveSpd * dt, 56, GAME_W - 56);
@@ -544,7 +548,6 @@ class PlayScene extends Phaser.Scene {
             this.clerkX = Phaser.Math.Clamp(this.clerkX + moveSpd * dt, 56, GAME_W - 56);
         }
 
-        // 店員奔跑傾斜動效與無敵閃爍
         const vx = (this.clerkX - this.clerkPrevX) / Math.max(0.001, dt);
         this.clerkPrevX = this.clerkX;
         this.clerkSpr.x = this.clerkX;
@@ -556,11 +559,10 @@ class PlayScene extends Phaser.Scene {
             this.invulnTimer -= dt;
             this.clerkSpr.setAlpha(Math.sin(time * 0.03) > 0 ? 1 : 0.48);
             if (this.invulnTimer <= 0) {
-                this.clerkSpr.setAlpha(1).setTexture('clerk-dodge').setScale(this.clerkDodgeScale);
+                this.clerkSpr.setAlpha(1).setTexture('clerk-back-dodge').setScale(this.clerkDodgeScale);
             }
         }
 
-        // 老爸姿勢計時
         if (this.dadThrowPoseTimer > 0) {
             this.dadThrowPoseTimer -= dt;
             if (this.dadThrowPoseTimer <= 0) {
@@ -570,7 +572,6 @@ class PlayScene extends Phaser.Scene {
 
         if (!this.combatStarted) return;
 
-        // 1. 班別倒數與怒氣階段
         this.elapsed += dt;
         const remaining = Math.max(0, SHIFT_DURATION - this.elapsed);
         this.timeTxt.setText(`⏱️ ${remaining.toFixed(1)}s`);
@@ -580,7 +581,6 @@ class PlayScene extends Phaser.Scene {
         const progress = Phaser.Math.Clamp(this.elapsed / SHIFT_DURATION, 0, 1);
         audioEngine.setIntensity(0.25 + progress * 0.75);
 
-        // 階段升級檢查
         for (let i = ANGER_STAGES.length - 1; i >= 0; i--) {
             if (this.elapsed >= ANGER_STAGES[i].minTime) {
                 if (i !== this.stageIdx) {
@@ -601,10 +601,8 @@ class PlayScene extends Phaser.Scene {
             return;
         }
 
-        // 生存基礎分每秒跳動
         this.score += (42 * this.shift.scoreMultiplier) * dt;
 
-        // 2. 老爸走位
         if (Math.abs(this.dadTargetX - this.dadX) < 12) {
             this.dadTargetX = Phaser.Math.Between(105, GAME_W - 105);
         }
@@ -613,7 +611,6 @@ class PlayScene extends Phaser.Scene {
         this.dadSpr.x = this.dadX;
         this.dadShadow.x = this.dadX;
 
-        // 3. 突發怒氣波段預告與觸發
         for (const ev of this.shiftEvents) {
             if (ev.state === 'pending' && this.elapsed >= ev.at - EVENT_WARN) {
                 ev.state = 'warn';
@@ -626,7 +623,6 @@ class PlayScene extends Phaser.Scene {
             }
         }
 
-        // 4. 常規投擲節奏
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
             const [s0, s1] = this.shift.spawnInterval;
@@ -634,19 +630,18 @@ class PlayScene extends Phaser.Scene {
 
             const r = Math.random();
             let kind = 'tea';
-            if (this.stageIdx >= 1 && r < 0.22) kind = 'fries';
-            else if (this.stageIdx >= 2 && r < 0.34) kind = 'tray';
+            if (this.stageIdx >= 1 && r < 0.20) kind = 'burger';
+            else if (this.stageIdx >= 1 && r < 0.34) kind = 'fries';
+            else if (this.stageIdx >= 2 && r < 0.44) kind = 'tray';
             this.spawnProjectile(kind);
         }
 
-        // 5. 店長救援乾毛巾掉落
         this.towelTimer -= dt;
         if (this.towelTimer <= 0) {
             this.towelTimer = this.shift.towelInterval;
             this.spawnProjectile('towel', Phaser.Math.Between(90, GAME_W - 90), 0.62, 0);
         }
 
-        // 6. 投擲物更新與判定
         const clerkHitY = this.clerkY - 128;
         for (let i = this.projectiles.length - 1; i >= 0; i--) {
             const p = this.projectiles[i];
@@ -695,7 +690,6 @@ class PlayScene extends Phaser.Scene {
             }
         }
 
-        // 更新分數顯示
         this.scoreTxt.setText(Math.floor(this.score).toLocaleString());
         this.comboTxt.setText(this.combo >= 3
             ? `🔥 閃避連擊 x${this.combo}（${this.shift.difficultyLabel}）`
@@ -730,7 +724,7 @@ class PlayScene extends Phaser.Scene {
         } else {
             audioEngine.playGameOverSting();
             this.cameras.main.shake(380, 0.02);
-            this.showWarnBanner('💦 耐濕度歸零！店經理衝出來救場！', '#ef4444');
+            this.showWarnBanner('💦 耐濕度歸零！女店長急忙出來救場！', '#ef4444');
         }
 
         const finalScore = Math.floor(this.score);

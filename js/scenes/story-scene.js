@@ -1,9 +1,8 @@
 // ----------------------------------------------------------------------------
-// SCENE C: STORY SCENE（四章寫實劇情：店員先「蛤？」一聲 → 對方被挑釁 → 開始丟東西）
-// 第一次遊玩必須看完，看過一次之後左上角會出現「跳過劇情」按鈕
+// SCENE C: STORY SCENE（父女垃圾桶旁吃東西 → 男店員壓垃圾 → 嫌臭開嗆 → 「蛤？」挑釁）
 // ----------------------------------------------------------------------------
 const StoryProgress = {
-    KEY: 'dodgeW.storySeen',
+    KEY: 'dodgeW.storySeen.v2',
     seenThisSession: false,
 
     isSeen() {
@@ -38,22 +37,19 @@ class StoryScene extends Phaser.Scene {
         this.pendingCue = null;
         this.cueAt = 0;
 
-        // 兩層寫實劇照交替淡入
         this.bgFront = addArtImage(this, this.slides[0].img, 1);
         this.bgBack = addArtImage(this, this.slides[0].img, 0);
 
         this.add.image(W / 2, H, shadeKey(this, '15,23,42', 0, 0.88)).setOrigin(0.5, 1).setDisplaySize(W, 300).setDepth(10);
         this.flashRect = this.add.rectangle(W / 2, H / 2, W, H, 0xffffff, 1).setAlpha(0).setDepth(14);
 
-        // 浮動台詞強調泡泡（用來強調「蛤？！」與「覺得被挑釁！」）
-        this.callout = this.add.container(W / 2, 235).setDepth(24).setAlpha(0);
+        this.callout = this.add.container(W / 2, 160).setDepth(24).setAlpha(0);
         this.calloutGfx = this.add.graphics();
         this.calloutTxt = this.add.text(0, 0, '', {
-            fontFamily: FONT_TITLE, fontSize: '34px', fontStyle: 'bold', color: '#0f172a', align: 'center'
+            fontFamily: FONT_TITLE, fontSize: '28px', fontStyle: 'bold', color: '#0f172a', align: 'center'
         }).setOrigin(0.5);
         this.callout.add([this.calloutGfx, this.calloutTxt]);
 
-        // 現代玻璃質感旁白對話框
         this.boxX = 18;
         this.boxY = H - 208;
         this.boxW = W - 36;
@@ -79,14 +75,12 @@ class StoryScene extends Phaser.Scene {
 
         this.tweens.add({ targets: this.nextPrompt, alpha: 0.4, duration: 550, yoyo: true, repeat: -1 });
 
-        // 進度圓點
         this.progressDots = this.slides.map((_, i) =>
             this.add.circle(this.boxX + 28 + i * 18, this.boxY + this.boxH - 22, 5, 0xffc72c, 1).setDepth(22)
         );
 
         this.chapterTag = null;
 
-        // 看過一次後才顯示「跳過劇情」
         if (StoryProgress.isSeen()) {
             const skipBtn = createModernButton(this, 76, 46, 114, 38, '跳過劇情 ⏭', {
                 fill: 0x1e293b, color: '#e2e8f0', fontSize: '13px', radius: 19, border: 1.5, borderAlpha: 0.35, depth: 30
@@ -133,7 +127,7 @@ class StoryScene extends Phaser.Scene {
         fitCover(incoming);
         incoming.setDepth(1).setAlpha(idx === 0 ? 1 : 0);
         this.bgBack.setDepth(0);
-        kenBurns(this, incoming, s.focus, 1.065, 6500);
+        kenBurns(this, incoming, s.focus, 1.06, 6500);
         if (idx > 0) {
             this.tweens.add({ targets: incoming, alpha: 1, duration: 420 });
         }
@@ -170,19 +164,20 @@ class StoryScene extends Phaser.Scene {
         if (!c) return;
         this.pendingCue = null;
 
-        if (c.action === 'huh') {
-            audioEngine.playHuhVoice();
-            this.showCallout('「蛤？！」', {
-                x: 205, y: 205, w: 170, h: 74, fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '36px', tailDir: 'down', tailX: 25
+        if (c.action === 'smell') {
+            audioEngine.playProvokedSting('很臭！我在吃東西！');
+            this.cameras.main.shake(180, 0.006);
+            // 氣泡擺在白衣男頭頂上方的牆面留白處，不遮臉
+            this.showCallout('🗯️ 「很臭！我在吃東西！」', {
+                x: 215, y: 98, w: 300, h: 66, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '20px', tailDir: 'down', tailX: 0
             });
-            this.tweens.add({ targets: this.bgFront, scale: this.bgFront.scale * 1.045, duration: 220, ease: 'Back.easeOut' });
-        } else if (c.action === 'rage') {
-            audioEngine.playProvokedSting();
-            this.cameras.main.shake(220, 0.008);
-            this.flashRect.setFillStyle(0xef4444, 1).setAlpha(0.22);
-            this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 300 });
-            this.showCallout('💢 覺得被挑釁！\n「兩個垃圾桶都別給我用！」', {
-                x: GAME_W / 2, y: 178, w: 350, h: 86, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '20px', tailDir: 'down', tailX: 0
+        } else if (c.action === 'huh') {
+            audioEngine.playHuhVoice();
+            this.flashRect.setFillStyle(0xffffff, 1).setAlpha(0.16);
+            this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 240 });
+            // 氣泡置於男店員頭頂正上方留白牆面（頭頂在 y≈284，氣泡在 y=175 絕不遮臉與帽子）
+            this.showCallout('「蛤？！」', {
+                x: 348, y: 175, w: 168, h: 72, fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '34px', tailDir: 'down', tailX: 6
             });
         }
     }

@@ -1,12 +1,11 @@
 /**
  * ============================================================================
- * 戰績圖匯出工具（結算畫面下載一張寫實劇照戰績卡）
+ * 戰績圖匯出工具（完全以 RealisticArt 畫布繪製，離線與網頁皆可匯出）
  * ============================================================================
  */
-const SHARE_BASE_IMAGE = './images/result_aftermath.jpg';
-const SHARE_BASE_DATA_SCRIPT = './js/share-base-data.js';
 const SHARE_W = 1080;
-const SHARE_BANNER_H = 290;
+const SHARE_BASE_H = 1070;
+const SHARE_BANNER_H = 310;
 
 const ShareKit = {
     isMobile() {
@@ -14,73 +13,40 @@ const ShareKit = {
         return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     },
 
-    loadBase() {
-        if (!ShareKit.basePromise) {
-            ShareKit.basePromise = ShareKit.baseSrc()
-                .then(src => new Promise((resolve, reject) => {
-                    const img = new Image();
-                    img.onload = () => resolve(img);
-                    img.onerror = () => reject(new Error('share base image load failed'));
-                    img.src = src;
-                }))
-                .catch(err => {
-                    ShareKit.basePromise = null;
-                    throw err;
-                });
-        }
-        return ShareKit.basePromise;
-    },
-
-    baseSrc() {
-        if (!IS_LOCAL_FILE) return Promise.resolve(withVersion(SHARE_BASE_IMAGE));
-        if (window.SHARE_BASE_DATA_URL) return Promise.resolve(window.SHARE_BASE_DATA_URL);
-        return new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = withVersion(SHARE_BASE_DATA_SCRIPT);
-            script.onload = () => (window.SHARE_BASE_DATA_URL ? resolve(window.SHARE_BASE_DATA_URL) : reject(new Error('no SHARE_BASE_DATA_URL')));
-            script.onerror = () => {
-                script.remove();
-                reject(new Error('share-base-data.js load failed'));
-            };
-            document.head.appendChild(script);
-        });
-    },
-
     makeImage(info) {
         const shift = info.shift;
-        const cjk = ['閃躲吧速食店生存戰最終結算分數存活時間閃避杯數擦身', shift.name, shift.difficultyLabel, info.rank.title].join('');
+        const cjk = ['閃躲吧速食店生存戰最終結算分數存活時間閃避件數擦身不好意思這杯飲料請你們喝兩個垃圾桶都不要再那邊用', shift.name, shift.difficultyLabel, info.rank.title].join('');
         const fontsReady = document.fonts && document.fonts.load
             ? Promise.all([700, 900].flatMap(w => [
                 document.fonts.load(`${w} 30px "Noto Sans TC"`, cjk),
                 document.fonts.load(`${w} 30px "Plus Jakarta Sans"`, 'Dodge! W 0123456789.sx')
             ])).catch(() => { })
             : Promise.resolve();
-        const base = ShareKit.loadBase().catch(() => null);
-        return Promise.all([base, fontsReady]).then(([img]) => ShareKit.renderCard(img, info));
+        return fontsReady.then(() => ShareKit.renderCard(info));
     },
 
-    renderCard(base, info) {
+    renderCard(info) {
         const W = SHARE_W;
-        const baseH = base ? Math.round(W * base.naturalHeight / base.naturalWidth) : 1350;
+        const baseH = SHARE_BASE_H;
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = baseH + SHARE_BANNER_H;
         const ctx = canvas.getContext('2d');
 
-        if (base) {
-            ctx.drawImage(base, 0, 0, W, baseH);
-            // 頂部標題浮印
-            const topShade = ctx.createLinearGradient(0, 0, 0, 220);
-            topShade.addColorStop(0, 'rgba(15, 23, 42, 0.78)');
-            topShade.addColorStop(1, 'rgba(15, 23, 42, 0)');
-            ctx.fillStyle = topShade;
-            ctx.fillRect(0, 0, W, 220);
-            cardText(ctx, '閃躲吧！W', 60, 76, { size: 54, color: '#ffc72c', align: 'left', shadow: 4 });
-            cardText(ctx, '速食店生存戰・60 秒檸檬紅茶閃避實錄', 62, 130, { size: 24, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
-        } else {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, W, baseH);
-        }
+        // 1. 以 2 倍縮放繪製寫實善後插畫場景
+        ctx.save();
+        ctx.scale(W / GAME_W, baseH / 535);
+        RealisticArt.drawResultAftermath(ctx, GAME_W, 535);
+        ctx.restore();
+
+        // 頂部標題壓暗與標題
+        const topShade = ctx.createLinearGradient(0, 0, 0, 220);
+        topShade.addColorStop(0, 'rgba(15, 23, 42, 0.82)');
+        topShade.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = topShade;
+        ctx.fillRect(0, 0, W, 220);
+        cardText(ctx, '閃躲吧！W', 60, 74, { size: 54, color: '#ffc72c', align: 'left', shadow: 4 });
+        cardText(ctx, '速食店生存戰・一聲「蛤？」引發的檸檬紅茶大混戰', 62, 128, { size: 23, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
 
         drawResultFooter(ctx, baseH, W, SHARE_BANNER_H, info);
 
@@ -141,19 +107,19 @@ function drawResultFooter(ctx, top, W, h, info) {
 
     const left = 60;
     const right = divX - 36;
-    cardText(ctx, `${shift.name}  x${shift.scoreMultiplier.toFixed(1)}`, left, top + 64, {
+    cardText(ctx, `${shift.name}  x${shift.scoreMultiplier.toFixed(1)}`, left, top + 68, {
         size: 28, weight: 700, color: shift.badgeColor, align: 'left', maxW: right - left
     });
-    cardText(ctx, info.rank.title, left, top + 138, {
-        size: 46, color: info.rank.color, align: 'left', maxW: right - left, shadow: 3
+    cardText(ctx, info.rank.title, left, top + 144, {
+        size: 44, color: info.rank.color, align: 'left', maxW: right - left, shadow: 3
     });
-    cardText(ctx, `存活 ${info.elapsedText}s ｜ 閃避 ${info.dodged} 件 ｜ 擦身 ${info.nearMisses} 次`, left, top + 216, {
+    cardText(ctx, `存活 ${info.elapsedText}s ｜ 閃避 ${info.dodged} 件 ｜ 擦身 ${info.nearMisses} 次`, left, top + 228, {
         size: 27, weight: 700, color: '#cbd5e1', align: 'left', maxW: right - left
     });
 
     const cx = (divX + W) / 2;
-    cardText(ctx, '最終結算分數', cx, top + 72, { size: 28, weight: 700, color: '#94a3b8' });
-    cardText(ctx, info.score.toLocaleString(), cx, top + 174, {
+    cardText(ctx, '最終結算分數', cx, top + 76, { size: 28, weight: 700, color: '#94a3b8' });
+    cardText(ctx, info.score.toLocaleString(), cx, top + 180, {
         size: 108, color: '#ffc72c', shadow: 5, maxW: W - divX - 60
     });
 }

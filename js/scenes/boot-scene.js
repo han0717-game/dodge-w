@@ -11,7 +11,7 @@ class BootScene extends Phaser.Scene {
         const W = GAME_W;
         const H = GAME_H;
 
-        this.loadingTxt = this.add.text(W / 2, H / 2, '正在載入速食店實景與音效...', {
+        this.loadingTxt = this.add.text(W / 2, H / 2, '正在準備速食店寫實場景與角色...', {
             fontFamily: FONT_UI,
             fontSize: '18px',
             fontStyle: 'bold',
@@ -21,21 +21,7 @@ class BootScene extends Phaser.Scene {
         const barBg = this.add.rectangle(W / 2, H / 2 + 40, 260, 8, 0x334155).setOrigin(0.5);
         const barFill = this.add.rectangle(W / 2 - 130, H / 2 + 40, 0, 8, 0xffc72c).setOrigin(0, 0.5);
 
-        // 寫實場景與劇情分鏡圖
-        this.load.image('cover', withVersion('./images/cover.jpg'));
-        this.load.image('story1', withVersion('./images/story1.jpg'));
-        this.load.image('story2', withVersion('./images/story2.jpg'));
-        this.load.image('story3', withVersion('./images/story3.jpg'));
-        this.load.image('story4', withVersion('./images/story4.jpg'));
-        this.load.image('bg-play', withVersion('./images/bg_play.jpg'));
-        this.load.image('hit-cutin', withVersion('./images/hit_cutin.jpg'));
-        this.load.image('result-aftermath', withVersion('./images/result_aftermath.jpg'));
-
-        // 去背寫實角色與投擲道具
-        this.load.image('clerk-dodge', withVersion('./images/clerk_dodge.png'));
-        this.load.image('clerk-soaked', withVersion('./images/clerk_soaked.png'));
-        this.load.image('dad-idle', withVersion('./images/dad_idle.png'));
-        this.load.image('dad-throw', withVersion('./images/dad_throw.png'));
+        // 純物件去背投擲道具
         this.load.image('proj-tea', withVersion('./images/proj_tea.png'));
         this.load.image('proj-tray', withVersion('./images/proj_tray.png'));
         this.load.image('proj-fries', withVersion('./images/proj_fries.png'));
@@ -43,7 +29,7 @@ class BootScene extends Phaser.Scene {
 
         this.load.on('progress', p => {
             if (this.loadingTxt && this.loadingTxt.active) {
-                this.loadingTxt.setText(`正在載入速食店實景與音效... ${Math.round(p * 100)}%`);
+                this.loadingTxt.setText(`正在載入速食店道具與音效... ${Math.round(p * 100)}%`);
                 barFill.width = 260 * p;
             }
         });
@@ -54,13 +40,13 @@ class BootScene extends Phaser.Scene {
     }
 
     create() {
-        ShareKit.loadBase().catch(() => { });
         if (this.loadingTxt && this.loadingTxt.active) {
-            this.loadingTxt.setText('正在準備介面與字型...');
+            this.loadingTxt.setText('正在繪製 3D 透視寫實場景與角色...');
         }
         loadWebFonts().then(() => {
             if (!this.sys || !this.sys.isActive()) return;
             FxTextures.generate(this);
+            RealisticArt.generateAllTextures(this);
             this.showTapToStart();
         });
     }
@@ -70,12 +56,11 @@ class BootScene extends Phaser.Scene {
         const H = GAME_H;
         if (this.loadingTxt) this.loadingTxt.destroy();
 
-        addArtImage(this, 'cover').setAlpha(0.38);
+        addArtImage(this, 'cover').setAlpha(0.42);
         this.add.rectangle(W / 2, H / 2, W, H, 0x0f172a, 0.55).setDepth(2);
 
         drawGlassPanel(this, 42, 260, W - 84, 420, { fill: 0x0f172a, alpha: 0.9, radius: 24, depth: 10 });
 
-        // W 記紅色圓角徽章
         const badgeBg = this.add.graphics().setDepth(12);
         badgeBg.fillStyle(0xc8102e, 1);
         badgeBg.fillRoundedRect(W / 2 - 40, 298, 80, 80, 20);
@@ -102,9 +87,9 @@ class BootScene extends Phaser.Scene {
             color: '#ffc72c'
         }).setOrigin(0.5).setDepth(12);
 
-        this.add.text(W / 2, 496, '開啟聲音以完整體驗「蛤？」挑釁名場面與語音音效', {
+        this.add.text(W / 2, 496, '開啟聲音體驗「很臭我在吃東西！」與「蛤？」衝突現場', {
             fontFamily: FONT_UI,
-            fontSize: '12.5px',
+            fontSize: '12px',
             color: '#cbd5e1',
             align: 'center'
         }).setOrigin(0.5).setDepth(12);

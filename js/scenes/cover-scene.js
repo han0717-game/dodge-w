@@ -1,5 +1,5 @@
 // ----------------------------------------------------------------------------
-// SCENE B: COVER SCENE（寫實速食店實景封面 + 輕快電音配樂）
+// SCENE B: COVER SCENE（寫實插畫速食店封面）
 // ----------------------------------------------------------------------------
 class CoverScene extends Phaser.Scene {
     constructor() {
@@ -14,27 +14,22 @@ class CoverScene extends Phaser.Scene {
         audioEngine.setIntensity(0.15);
         audioEngine.startContinuousBGM();
 
-        // 寫實店景照片 + 緩慢推近鏡頭
         this.coverImg = addArtImage(this, 'cover', 0);
-        kenBurns(this, this.coverImg, { x: 300, y: 340 }, 1.055, 9500, true);
+        kenBurns(this, this.coverImg, { x: 250, y: 380 }, 1.055, 9500, true);
 
-        // 頂部與底部漸層壓暗，維持餐廳寫實亮度同時讓標題清晰易讀
-        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.68, 0)).setOrigin(0.5, 0).setDisplaySize(W, 130).setDepth(6);
+        this.add.image(W / 2, 0, shadeKey(this, '15,23,42', 0.65, 0)).setOrigin(0.5, 0).setDisplaySize(W, 120).setDepth(6);
         this.add.image(W / 2, H, shadeKey(this, '15,23,42', 0, 0.96)).setOrigin(0.5, 1).setDisplaySize(W, 470).setDepth(6);
 
-        // 左上角現場直播氛圍標籤
-        const liveBadge = addPillBadge(this, 108, 36, '● 店內回收區實景', {
+        const liveBadge = addPillBadge(this, 108, 36, '● 店內回收區現場', {
             fill: 0xc8102e, color: '#ffffff', fontSize: '12px', padX: 12, padY: 5, depth: 12
         });
         this.tweens.add({ targets: liveBadge, alpha: 0.78, duration: 800, yoyo: true, repeat: -1 });
 
-        // 右上角靜音按鈕（44x44 觸控熱區）
         this.createMuteControl(W - 36, 36);
 
-        // 底部現代速食店風格標題區
         const cardY = 588;
         drawGlassPanel(this, 22, cardY, W - 44, 342, {
-            fill: 0x0f172a, alpha: 0.86, radius: 24, borderColor: 0xffffff, borderAlpha: 0.16, depth: 10
+            fill: 0x0f172a, alpha: 0.88, radius: 24, borderColor: 0xffffff, borderAlpha: 0.16, depth: 10
         });
 
         addPillBadge(this, W / 2, cardY, '速食店生存戰 · FAST FOOD SURVIVAL', {
@@ -54,14 +49,14 @@ class CoverScene extends Phaser.Scene {
         titleGrad.addColorStop(1, '#ffc72c');
         titleTxt.setFill(titleGrad);
 
-        const subTxt = this.add.text(W / 2, 706, '一聲「蛤？」引發的檸檬紅茶風暴', {
+        const subTxt = this.add.text(W / 2, 706, '「很臭我在吃東西！」×「蛤？」大亂鬥', {
             fontFamily: FONT_UI,
-            fontSize: '18px',
+            fontSize: '17.5px',
             fontStyle: 'bold',
             color: '#fca5a5'
         }).setOrigin(0.5).setDepth(12);
 
-        const blurbTxt = this.add.text(W / 2, 764, '店員不小心回了一聲「蛤？」，竟讓客人覺得被挑釁暴走！\n左右閃躲飛來的檸檬紅茶與餐盤，撐過 60 秒等經理救援！', {
+        const blurbTxt = this.add.text(W / 2, 764, '父女倆在垃圾桶旁吃大麥克堡，男店員壓垃圾卻被兇！\n一聲無心「蛤？」徹底惹怒對方，背對著閃躲撐過 60 秒！', {
             fontFamily: FONT_UI,
             fontSize: '13.5px',
             color: '#e2e8f0',
@@ -71,7 +66,7 @@ class CoverScene extends Phaser.Scene {
 
         const bestLine = GAME_STATE.highScore > 0
             ? `🏆 歷史最高紀錄：${GAME_STATE.highScore.toLocaleString()} 分`
-            : '🥤 準備好面對兩個垃圾桶的考驗了嗎？';
+            : '🍔 小心飛來的檸檬紅茶與大麥克堡！';
         const recordTxt = this.add.text(W / 2, 818, bestLine, {
             fontFamily: FONT_UI,
             fontSize: '12.5px',
@@ -84,7 +79,6 @@ class CoverScene extends Phaser.Scene {
         });
         this.tweens.add({ targets: btnStart, scale: 1.035, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-        // 進場動效
         titleTxt.setScale(1.18).setAlpha(0);
         [subTxt, blurbTxt, recordTxt].forEach(o => o.setAlpha(0));
         this.tweens.add({ targets: titleTxt, scale: 1, alpha: 1, duration: 360, ease: 'Back.easeOut' });
@@ -106,7 +100,6 @@ class CoverScene extends Phaser.Scene {
             handleStart();
         });
         this.input.on('pointerup', (pointer) => {
-            // 若點到右上角靜音按鈕則不觸發進入
             const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
             if (wp.x > W - 70 && wp.y < 70) return;
             handleStart();

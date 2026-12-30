@@ -2,8 +2,6 @@
  * ============================================================================
  * 閃躲吧！W（速食店生存戰）：遊戲資料與平衡設定
  * ============================================================================
- * 參考《街友本色》多場景結構（封面 → 開場劇情 → 難度挑選 → 60 秒實戰 → 結算分享），
- * 整體視覺採用寫實速食店實景攝影美學與現代極簡 HUD，不走暗巷漫畫線稿風。
  */
 
 const GAME_W = 540;
@@ -16,7 +14,6 @@ const FONT_UI = FONT_SANS;
 const FONT_TITLE = FONT_SANS;
 const FONT_NUM = FONT_SANS;
 
-// 建立 Text 時固定套用 RENDER_SCALE 解析度，在 Retina / 縮放畫布維持銳利
 (function patchTextResolution() {
     const factory = Phaser.GameObjects.GameObjectFactory.prototype;
     const createText = factory.text;
@@ -25,33 +22,33 @@ const FONT_NUM = FONT_SANS;
     };
 })();
 
-const SHIFT_DURATION = 60; // 一場 60 秒，撐過等店經理趕來救援
+const SHIFT_DURATION = 60;
 
 /**
- * 5 個值班尖峰難度（對應街友本色 5 個關卡／倍率選擇）
+ * 5 個值班尖峰難度（參考《街友本色》關卡倍率選擇方式）
  */
 const SHIFTS = [
     {
         id: 'offpeak',
-        name: '平日離峰・清潔實習',
-        subtitle: '下午茶空檔，老爸手上只有兩杯中杯檸檬紅茶',
+        name: '平日離峰・整理實習',
+        subtitle: '下午空檔壓垃圾，白衣男手上剛拿著飲料與漢堡',
         stars: '★☆☆☆☆',
         difficultyLabel: '簡單',
         badgeColor: '#22c55e',
         scoreMultiplier: 1.0,
-        spawnInterval: [0.95, 0.56], // 開始間隔 -> 後期最短間隔(秒)
-        projSpeed: [260, 410],       // 飛行速度範圍(px/s)
-        aimChance: 0.25,             // 朝玩家當前 X 微調追蹤的機率
-        waveGap: 7.5,                // 突發暴走波段平均空檔
-        waveMulti: 3,                // 扇形波射出數量
-        towelInterval: 14,           // 經理送救援乾毛巾間隔
+        spawnInterval: [0.95, 0.56],
+        projSpeed: [260, 410],
+        aimChance: 0.25,
+        waveGap: 7.5,
+        waveMulti: 3,
+        towelInterval: 14,
         hitDamage: 18,
-        desc: '投擲節奏慢、空隙寬，適合先熟悉左右閃躲與擦身得分手感。'
+        desc: '投擲節奏慢、空隙寬，適合先習慣背對畫面左右閃躲的手感。'
     },
     {
         id: 'dinner',
-        name: '晚餐尖峰・原景現場',
-        subtitle: '下班尖峰客滿，回收台前剛好正要收垃圾',
+        name: '晚餐尖峰・垃圾桶旁衝突',
+        subtitle: '父女倆剛坐垃圾桶旁吃大麥克堡，現場火藥味十足',
         stars: '★★☆☆☆',
         difficultyLabel: '適中',
         badgeColor: '#f59e0b',
@@ -63,12 +60,12 @@ const SHIFTS = [
         waveMulti: 4,
         towelInterval: 15,
         hitDamage: 20,
-        desc: '寫實參考照片原型現場！檸檬紅茶越丟越快，還會夾雜薯條亂飛。'
+        desc: '標準衝突現場！檸檬紅茶與吃一半的大麥克堡會輪流飛過來。'
     },
     {
         id: 'weekend',
         name: '假日親子潮・客訴高壓',
-        subtitle: '內用一位難求，兩個垃圾桶早就塞滿餐盤',
+        subtitle: '兩個垃圾桶滿到溢出來，一壓下去就引爆戰火',
         stars: '★★★☆☆',
         difficultyLabel: '困難',
         badgeColor: '#f97316',
@@ -80,12 +77,12 @@ const SHIFTS = [
         waveMulti: 5,
         towelInterval: 16,
         hitDamage: 22,
-        desc: '暴怒老爸連塑膠托盤都抓起來橫飛，需要更果斷的大幅度橫移！'
+        desc: '白衣男不只丟飲料，還會連同薯條與塑膠托盤一起朝你橫掃！'
     },
     {
         id: 'bogo',
         name: '買一送一・大杯連發場',
-        subtitle: '飲料買一送一優惠日，整桌排滿特大杯彈藥',
+        subtitle: '飲料買一送一優惠日，整桌擺滿特大杯檸檬紅茶',
         stars: '★★★★☆',
         difficultyLabel: '地獄',
         badgeColor: '#ef4444',
@@ -97,12 +94,12 @@ const SHIFTS = [
         waveMulti: 6,
         towelInterval: 17,
         hitDamage: 25,
-        desc: '雙手並用高速連發加斜角鎖定！慢半拍就會被冰檸檬紅茶洗臉！'
+        desc: '雙手並用扇形連丟加上斜角預判，慢半拍就會被紅茶淋滿背！'
     },
     {
         id: 'holiday',
-        name: '連假大夜・垃圾桶修羅場',
-        subtitle: '全店客滿、垃圾桶全爆，理智線在三秒內蒸發',
+        name: '連假大夜・雙桶修羅場',
+        subtitle: '全店客滿又吵雜，一聲「蛤？」立刻讓理智徹底斷線',
         stars: '★★★★★',
         difficultyLabel: '傳說',
         badgeColor: '#a855f7',
@@ -114,48 +111,45 @@ const SHIFTS = [
         waveMulti: 7,
         towelInterval: 18,
         hitDamage: 25,
-        desc: '六倍暴利積分！全場瘋狂掃射檸檬紅茶、薯條與寬幅托盤，極限求生！'
+        desc: '六倍暴利積分！全餐盤餐點、漢堡與檸檬紅茶狂風暴雨掃射！'
     }
 ];
 
 /**
- * 開場四章節寫實劇情（對齊參考圖片 + 店員先「蛤？」一聲讓對方覺得被挑釁開始丟東西）
+ * 開場四章節劇情（完全對應指定情節）
  */
 const STORY_SLIDES = [
     {
         img: 'story1',
-        focus: { x: 270, y: 420 },
-        title: '第一章：晚餐尖峰的回收台',
-        text: '晚上七點的 W 速食店內用區人聲鼎沸。\n女店員站在兩個垃圾桶旁低頭整理托盤，\n穿米白衛衣的男子端著餐盤走了過來…'
+        focus: { x: 250, y: 460 },
+        title: '第一章：垃圾桶旁的晚餐',
+        text: '晚餐尖峰，白衣男子帶著女兒\n就坐在 W 速食店的兩個垃圾桶旁邊吃東西，\n男子的嘴裡正大口吃著雙層大麥克堡。'
     },
     {
         img: 'story2',
-        focus: { x: 270, y: 340 },
-        title: '第二章：那聲無心的「蛤？」',
-        text: '男子開口抱怨了一句，店內太吵實在聽不清楚。\n店員沒多想、轉頭脫口而出一個響亮又直白的──\n「蛤？」',
-        cue: { match: '「蛤？」', action: 'huh' }
+        focus: { x: 270, y: 440 },
+        title: '第二章：壓垃圾引發不滿！',
+        text: '男店員走過來，伸手把垃圾桶的垃圾往下壓。\n白衣男嘴巴嚼著大麥克堡，突然兇狠開嗆：\n「很臭！我在吃東西！」',
+        cue: { match: '很臭！我在吃東西', action: 'smell' }
     },
     {
         img: 'story3',
-        focus: { x: 275, y: 370 },
-        title: '第三章：一秒覺得被挑釁！',
-        text: '這聲「蛤？」在男子耳裡聽起來充滿挑釁！\n他理智線當場斷裂，指著垃圾桶怒吼：\n「你蛤什麼蛤？！兩個垃圾桶都別給我在那邊用！」',
-        cue: { match: '你蛤什麼蛤', action: 'rage' }
+        focus: { x: 290, y: 380 },
+        title: '第三章：一聲「蛤？」點燃挑釁',
+        text: '店內太吵沒聽清楚，男店員回頭說了聲──\n「蛤？」\n這聲「蛤？」讓白衣男覺得被挑釁，當場暴走！',
+        cue: { match: '「蛤？」', action: 'huh' }
     },
     {
         img: 'story4',
-        focus: { x: 270, y: 440 },
-        title: '第四章：狂砸檸檬紅茶大戰！',
-        text: '暴怒老爸直接抄起餐盤上的冰檸檬紅茶狠狠砸來！\n「我只是想收垃圾啊…」\n左右閃躲飛來的飲料與雜物，撐過 60 秒等經理來救援！'
+        focus: { x: 270, y: 460 },
+        title: '第四章：白衣男開始狂丟東西！',
+        text: '白衣男抓起飲料與大麥克堡朝男店員狠狠砸去！\n男店員只能背對著左右閃躲，\n撐過 60 秒等女店長出來救場！'
     }
 ];
 
-/**
- * 60 秒實戰中的怒氣等級階段（與原版 dodge-w LEVELS 呼應）
- */
 const ANGER_STAGES = [
     { minTime: 0,  label: 'LV.1 剛喊完「蛤？」', color: '#f59e0b' },
-    { minTime: 15, label: 'LV.2 怒指垃圾桶',     color: '#f97316' },
+    { minTime: 15, label: 'LV.2 嘴巴喊很臭開砸', color: '#f97316' },
     { minTime: 28, label: 'LV.3 全場暴走掃射',   color: '#ef4444' },
     { minTime: 44, label: 'MAX 終極狂丟模式',    color: '#dc2626' }
 ];
@@ -164,24 +158,24 @@ const EVENT_WARN = 1.4;
 
 const RAGE_WAVES = {
     trash_ban: {
-        banner: '🗑️ 「兩個垃圾桶都別給我在那邊用！」扇形連丟！',
+        banner: '🗑️ 「兩個垃圾桶都不要再那邊用！」扇形連丟！',
         color: '#ef4444',
-        shout: '兩個垃圾桶都別給我在那邊用！'
+        shout: '兩個垃圾桶都不要再那邊用！'
+    },
+    burger_toss: {
+        banner: '🍔 連大麥克堡都拿起來砸過來了！',
+        color: '#f97316',
+        shout: '很臭耶！我還怎麼吃東西！'
     },
     tray_toss: {
         banner: '🍽️ 暴怒抓起大托盤！注意寬幅橫飛！',
-        color: '#f97316',
-        shout: '連托盤都別給我用！'
-    },
-    fries_rain: {
-        banner: '🍟 桌上餐點全掀了！薯條＋紅茶混砸！',
         color: '#eab308',
-        shout: '吃個飯心情全毀了！'
+        shout: '連托盤都別想收！'
     },
     frenzy: {
-        banner: '💢 理智歸零！檸檬紅茶暴風雨來襲！',
+        banner: '💢 理智斷線！飲料漢堡全餐狂砸！',
         color: '#dc2626',
-        shout: '你剛才到底是在蛤三小？！'
+        shout: '你剛才是在「蛤？」什麼東西？！'
     }
 };
 
@@ -196,14 +190,10 @@ function buildShiftEvents(shift) {
         } else {
             const pool = idx % 3 === 0
                 ? ['trash_ban']
-                : ['trash_ban', 'tray_toss', 'fries_rain'];
+                : ['trash_ban', 'burger_toss', 'tray_toss'];
             kind = pool[Math.floor(Math.random() * pool.length)];
         }
-        list.push({
-            kind,
-            at: t,
-            state: 'pending'
-        });
+        list.push({ kind, at: t, state: 'pending' });
         idx++;
         t += shift.waveGap * Phaser.Math.FloatBetween(0.78, 1.18);
     }
@@ -213,28 +203,28 @@ function buildShiftEvents(shift) {
 const RANKS = [
     {
         min: 18000, color: '#fbbf24',
-        title: '【傳說級閃避工讀生】',
-        quote: '「檸檬紅茶滿場飛一滴都沒沾到，店經理跪下來問你要不要直接升副店長！」'
+        title: '【傳說級閃避男店員】',
+        quote: '「背對著連閃整桌飲料和大麥克堡都一滴沒沾，女店長出來請喝飲料時直接幫你加薪！」'
     },
     {
         min: 10000, color: '#4ade80',
-        title: '【職安模範生】',
-        quote: '「蛇行走位像在拍駭客任務，老爸丟到手抽筋還沒砸中你半下！」'
+        title: '【職安模範工讀生】',
+        quote: '「蛇行背影走位堪比動作片，白衣男砸到手痠還差點把大麥克丟到垃圾桶裡！」'
     },
     {
         min: 4500, color: '#38bdf8',
-        title: '【閃避大師】',
-        quote: '「雖然圍裙沾了幾滴紅茶，還是咬牙守住崗位撐到店長衝出來九十度鞠躬！」'
+        title: '【背影閃避大師】',
+        quote: '「雖然背後沾了點檸檬紅茶，還是硬撐到女店長走出來說不好意思這杯飲料請你們喝！」'
     },
     {
         min: 1500, color: '#fb923c',
-        title: '【時薪求生者】',
-        quote: '「為了時薪拼命左右橫移，下班只想立刻去買件乾衣服，順便發誓再也不講『蛤？』！」'
+        title: '【時薪求生男店員】',
+        quote: '「只是把垃圾往下壓而已啊…為了時薪拼命左右橫跳，下次再也不回『蛤？』了！」'
     },
     {
         min: 0, color: '#f87171',
-        title: '【濕身菜鳥】',
-        quote: '「只是無心回了一句『蛤？』，結果整身檸檬紅茶味回家…今天這班上得太刺激了。」'
+        title: '【濕背菜鳥男店員】',
+        quote: '「才回一聲『蛤？』背後就被檸檬紅茶與漢堡狂砸，還好女店長趕來請對方喝飲料解圍…」'
     }
 ];
 
@@ -242,7 +232,6 @@ function rankFor(score) {
     return RANKS.find(r => score >= r.min) || RANKS[RANKS.length - 1];
 }
 
-// 共用遊戲狀態
 const GAME_STATE = {
     selectedShift: SHIFTS[1],
     lastResult: null,
