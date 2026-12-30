@@ -733,24 +733,24 @@ class PlayScene extends Phaser.Scene {
         try {
             audioEngine.playGameOverSting();
             this.cameras.main.shake(380, 0.02);
-            this.showWarnBanner('💦 血條歸零！女店經理急忙出來救場！', '#ef4444');
+            this.showWarnBanner('💦 血條歸零！50歲店經理連忙出來救場！', '#ef4444');
         } catch (_) {}
 
         let transitioned = false;
-        const goResult = () => {
+        const goNext = () => {
             if (transitioned) return;
             transitioned = true;
             if (this.scene && this.sys && this.sys.isActive()) {
-                this.scene.start('ResultScene');
+                this.scene.start('AftermathScene');
             }
         };
 
         this.time.delayedCall(1180, () => {
             if (this.cameras && this.cameras.main) {
-                this.cameras.main.once('camerafadeoutcomplete', goResult);
+                this.cameras.main.once('camerafadeoutcomplete', goNext);
                 this.cameras.main.fadeOut(380, 15, 23, 42);
             }
-            this.time.delayedCall(450, goResult);
+            this.time.delayedCall(450, goNext);
         });
     }
 }

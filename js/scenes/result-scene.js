@@ -35,26 +35,23 @@ class ResultScene extends Phaser.Scene {
         this.add.rectangle(W / 2, H, W, H - 530, 0x0f172a, 1).setOrigin(0.5, 1).setDepth(1);
 
         // 頂部結論標題
-        const headerText = res.survived
-            ? '🙇 店員已被支開！店經理一直彎腰道歉送飲料！'
-            : '💦 店員直接被支開！店經理連忙彎腰道歉送飲料！';
-        addPillBadge(this, W / 2, 26, headerText, {
-            fill: res.survived ? 0x16a34a : 0xc8102e, color: '#ffffff', fontSize: '12.5px', padX: 14, padY: 5, depth: 12
+        addPillBadge(this, W / 2, 24, '💦 店員支開退場 · 50歲店經理彎腰道歉送飲料！', {
+            fill: 0xc8102e, color: '#ffffff', fontSize: '12px', padX: 14, padY: 5, depth: 12
         });
 
-        // 走廊被支開的男店員標籤
-        addPillBadge(this, 208, 126, '🚶 男店員已被店經理支開退場', {
-            fill: 0x0f172a, alpha: 0.78, color: '#cbd5e1', fontSize: '10.5px', padX: 10, padY: 3, depth: 12
+        // 走廊被支開的男店員標籤（放在男店員腳邊，不遮人物也不撞氣泡）
+        addPillBadge(this, 266, 214, '↖ 男店員已被店經理支開退場', {
+            fill: 0x0f172a, alpha: 0.82, color: '#cbd5e1', fontSize: '10px', padX: 9, padY: 3, depth: 12
         });
 
-        // 左前動畫人物：店經理一直彎腰道歉並送上一杯白色 W 飲料（朝右面向白衣男鞠躬）
+        // 右前動畫人物：50歲女店經理阿姨一直彎腰向左道歉並遞出白色 W 飲料（參考參考圖位置）
         if (this.textures.exists('manager-bow')) {
-            const mgr = this.add.image(164, 488, 'manager-bow').setOrigin(0.5, 0.92).setDepth(8).setFlipX(true);
-            const mgrScale = 278 / mgr.height;
+            const mgr = this.add.image(344, 494, 'manager-bow').setOrigin(0.5, 0.92).setDepth(8);
+            const mgrScale = 294 / mgr.height;
             mgr.setScale(mgrScale);
             this.tweens.add({
                 targets: mgr,
-                angle: 9,
+                angle: -9,
                 scaleY: mgrScale * 0.94,
                 duration: 540,
                 yoyo: true,
@@ -63,16 +60,9 @@ class ResultScene extends Phaser.Scene {
             });
         }
 
-        // 三段結算對話氣泡＋真實配音音檔順序播放
-        this.placePhotoSpeech(152, 186, '真的很不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, -8, true);
-        this.placePhotoSpeech(390, 114, '兩個垃圾桶都別再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, 0, true);
-
-        this.time.delayedCall(260, () => {
-            if (!this.leaving) audioEngine.playManagerSorry();
-        });
-        this.time.delayedCall(3100, () => {
-            if (!this.leaving) audioEngine.playDadBanBins();
-        });
+        // 結算對話氣泡（不互撞，對應左座父親與右前50歲女店長）
+        this.placePhotoSpeech(142, 68, '兩個垃圾桶都別再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, -52, true);
+        this.placePhotoSpeech(368, 152, '真的很不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, -12, true);
 
         this.shareResult = res;
         this.makeShareImage();
@@ -137,35 +127,16 @@ class ResultScene extends Phaser.Scene {
             fontFamily: FONT_UI, fontSize: '12px', color: '#e2e8f0', align: 'center', lineSpacing: 3
         }).setOrigin(0.5).setDepth(22);
 
-        // 主顯眼按鈕：後續男子上新聞＆警方通知到案說明（含自動播放倒數，保證必出新聞畫面！）
-        let autoSec = 7;
-        const btnNews = createModernButton(this, W / 2, cardTop + 248, W - 72, 46, `📺 看後續：男子上新聞到案說明（${autoSec}s 自動播放 ▶）`, {
-            fill: 0xc8102e, color: '#ffffff', fontSize: '15px', radius: 14, border: 1.5, borderColor: 0xffc72c, borderAlpha: 0.75, depth: 26
+        // 新聞畫面已於結束後自動播放完畢，此處保留重溫按鈕讓玩家隨時回看
+        const btnNews = createModernButton(this, W / 2, cardTop + 248, W - 72, 46, '📺 重看新聞後續：男子上新聞被警察通知到案說明 ▶', {
+            fill: 0x1e3a8a, color: '#fef08a', fontSize: '14.5px', radius: 14, border: 1.5, borderColor: 0xffc72c, borderAlpha: 0.65, depth: 26
         });
-        this.tweens.add({ targets: btnNews, scale: 1.02, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-
-        const goNews = () => {
+        btnNews.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
-            if (this.autoNewsTimer) { this.autoNewsTimer.remove(); this.autoNewsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
-            this.scene.start('NewsScene');
-        };
-        btnNews.on('pointerup', goNews);
-
-        this.autoNewsTimer = this.time.addEvent({
-            delay: 1000,
-            repeat: 6,
-            callback: () => {
-                if (this.leaving) return;
-                autoSec--;
-                if (autoSec <= 0) {
-                    goNews();
-                } else if (btnNews.label) {
-                    btnNews.label.setText(`📺 看後續：男子上新聞到案說明（${autoSec}s 自動播放 ▶）`);
-                }
-            }
+            this.scene.start('NewsScene', { autoToResult: false });
         });
 
         // 下排三個按鈕：分享 / 再戰 / 回封面
@@ -174,14 +145,7 @@ class ResultScene extends Phaser.Scene {
         const btnShare = createModernButton(this, 36 + thirdW / 2, rowY, thirdW, 46, '📣 戰績圖', {
             fill: 0x334155, color: '#f8fafc', fontSize: '14.5px', radius: 13, depth: 25
         });
-        btnShare.on('pointerup', () => {
-            if (this.autoNewsTimer) {
-                this.autoNewsTimer.remove();
-                this.autoNewsTimer = null;
-                if (btnNews.label) btnNews.label.setText('📺 立即看新聞後續：警方要求到案說明 ▶');
-            }
-            this.downloadShareImage();
-        });
+        btnShare.on('pointerup', () => this.downloadShareImage());
 
         const btnRetry = createModernButton(this, 36 + thirdW + 8 + thirdW / 2, rowY, thirdW, 46, '🔄 再戰一局', {
             fill: 0xffc72c, color: '#0f172a', fontSize: '14.5px', radius: 13, depth: 25
@@ -189,7 +153,6 @@ class ResultScene extends Phaser.Scene {
         btnRetry.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
-            if (this.autoNewsTimer) { this.autoNewsTimer.remove(); this.autoNewsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('PlayScene');
@@ -201,7 +164,6 @@ class ResultScene extends Phaser.Scene {
         btnHome.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
-            if (this.autoNewsTimer) { this.autoNewsTimer.remove(); this.autoNewsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('CoverScene');

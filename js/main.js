@@ -96,7 +96,7 @@ function bootGame() {
             mode: Phaser.Scale.FIT,
             autoCenter: Phaser.Scale.CENTER_BOTH
         },
-        scene: [BootScene, CoverScene, StoryScene, PlayScene, ResultScene, NewsScene]
+        scene: [BootScene, CoverScene, StoryScene, PlayScene, AftermathScene, NewsScene, ResultScene]
     };
 
     phaserGame = new Phaser.Game(config);

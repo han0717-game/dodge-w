@@ -47,9 +47,9 @@ const ShareKit = {
                 ? phaserGame.textures.get('manager-bow').getSourceImage()
                 : null;
             if (mgrTex && mgrTex.width && mgrTex.height) {
-                const mh = 550;
+                const mh = 580;
                 const mw = mgrTex.width * (mh / mgrTex.height);
-                ctx.drawImage(mgrTex, 308 - mw / 2, 975 - mh * 0.92, mw, mh);
+                ctx.drawImage(mgrTex, 688 - mw / 2, 988 - mh * 0.92, mw, mh);
             }
         } else {
             ctx.save();
@@ -67,8 +67,8 @@ const ShareKit = {
         cardText(ctx, '閃躲吧！W', 60, 70, { size: 52, color: '#ffc72c', align: 'left', shadow: 4 });
         cardText(ctx, '速食店生存戰・兩個垃圾桶都別再那邊用', 62, 124, { size: 22, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
 
-        drawShareSpeech(ctx, 306, 360, '真的很不好意思，這杯飲料請你們喝。', '#ffffff', '#0f172a', '#0f172a');
-        drawShareSpeech(ctx, 770, 224, '兩個垃圾桶都別再那邊用！', '#fef08a', '#991b1b', '#c8102e');
+        drawShareSpeech(ctx, 290, 224, '兩個垃圾桶都別再那邊用！', '#fef08a', '#991b1b', '#c8102e');
+        drawShareSpeech(ctx, 740, 320, '真的很不好意思，這杯飲料請你們喝。', '#ffffff', '#0f172a', '#0f172a');
 
         drawResultFooter(ctx, baseH, W, SHARE_BANNER_H, info);
 

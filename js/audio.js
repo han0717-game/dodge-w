@@ -177,7 +177,7 @@ class FastFoodAudioEngine {
             const tw = voices.find(v => /^zh[-_](TW|Hant)/i.test(v.lang));
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'zh-TW';
-            utter.pitch = role === 'dad' || role === 'police' ? 0.65 : (role === 'manager' || role === 'news' ? 1.05 : 0.85);
+            utter.pitch = role === 'dad' ? 1.06 : (role === 'police' ? 0.68 : (role === 'manager' ? 0.88 : (role === 'news' ? 1.04 : 0.88)));
             utter.rate = 1.04;
             if (tw) utter.voice = tw;
             window.speechSynthesis.speak(utter);
@@ -373,7 +373,6 @@ class FastFoodAudioEngine {
         [440, 392, 349.23, 261.63].forEach((f, i) => {
             this.playTone({ freq: f, dur: 0.24, type: 'triangle', vol: 0.11, delay: i * 0.09 });
         });
-        this.playManagerSorry();
     }
 
     // 後續：新聞播報員＆警方通知到案說明

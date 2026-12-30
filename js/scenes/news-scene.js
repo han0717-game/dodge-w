@@ -6,11 +6,12 @@ class NewsScene extends Phaser.Scene {
         super({ key: 'NewsScene' });
     }
 
-    create() {
+    create(data) {
         setupView(this);
         const W = GAME_W;
         const H = GAME_H;
         this.leaving = false;
+        this.autoToResult = !data || data.autoToResult !== false;
 
         this.cameras.main.fadeIn(360, 15, 23, 42);
 
@@ -33,7 +34,7 @@ class NewsScene extends Phaser.Scene {
         });
 
         // 當事人保護馬賽克標籤
-        addPillBadge(this, 148, 336, '當事人畫面已馬賽克處理', {
+        addPillBadge(this, 148, 298, '當事人畫面已馬賽克處理', {
             fill: 0x0f172a, alpha: 0.84, color: '#94a3b8', fontSize: '10.5px', padX: 10, padY: 3, depth: 18
         });
 
@@ -78,17 +79,39 @@ class NewsScene extends Phaser.Scene {
 
         const thirdW = (W - 64 - 16) / 3;
         const btnRowY = cardTop + 216;
+        let autoSec = 10;
 
-        const btnBack = createModernButton(this, 32 + thirdW / 2, btnRowY, thirdW, 44, '🔙 回結算', {
-            fill: 0x334155, color: '#f8fafc', fontSize: '14px', radius: 12, depth: 24
-        });
-        btnBack.on('pointerup', () => {
+        const goResult = () => {
             if (this.leaving) return;
             this.leaving = true;
+            if (this.autoResultTimer) { this.autoResultTimer.remove(); this.autoResultTimer = null; }
+            if (this.summonsTimer) { this.summonsTimer.remove(); this.summonsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('ResultScene');
+        };
+
+        const backLabel = this.autoToResult ? `📊 前往結算 (${autoSec}s)` : '🔙 回結算';
+        const btnBack = createModernButton(this, 32 + thirdW / 2, btnRowY, thirdW, 44, backLabel, {
+            fill: this.autoToResult ? 0xc8102e : 0x334155, color: '#f8fafc', fontSize: '13.5px', radius: 12, depth: 24
         });
+        btnBack.on('pointerup', goResult);
+
+        if (this.autoToResult) {
+            this.autoResultTimer = this.time.addEvent({
+                delay: 1000,
+                repeat: 9,
+                callback: () => {
+                    if (this.leaving) return;
+                    autoSec--;
+                    if (autoSec <= 0) {
+                        goResult();
+                    } else if (btnBack.label) {
+                        btnBack.label.setText(`📊 前往結算 (${autoSec}s)`);
+                    }
+                }
+            });
+        }
 
         const btnRetry = createModernButton(this, 32 + thirdW + 8 + thirdW / 2, btnRowY, thirdW, 44, '🔄 再戰一局', {
             fill: 0xffc72c, color: '#0f172a', fontSize: '14px', radius: 12, depth: 24
@@ -96,6 +119,8 @@ class NewsScene extends Phaser.Scene {
         btnRetry.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
+            if (this.autoResultTimer) { this.autoResultTimer.remove(); this.autoResultTimer = null; }
+            if (this.summonsTimer) { this.summonsTimer.remove(); this.summonsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('PlayScene');
@@ -107,6 +132,8 @@ class NewsScene extends Phaser.Scene {
         btnCover.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
+            if (this.autoResultTimer) { this.autoResultTimer.remove(); this.autoResultTimer = null; }
+            if (this.summonsTimer) { this.summonsTimer.remove(); this.summonsTimer = null; }
             audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('CoverScene');
