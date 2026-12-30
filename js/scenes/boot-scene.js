@@ -21,7 +21,7 @@ class BootScene extends Phaser.Scene {
         const barBg = this.add.rectangle(W / 2, H / 2 + 40, 260, 8, 0x334155).setOrigin(0.5);
         const barFill = this.add.rectangle(W / 2 - 130, H / 2 + 40, 0, 8, 0xffc72c).setOrigin(0, 0.5);
 
-        // 寫實場景與劇情插畫
+        // 寫實插畫場景與後續新聞畫面
         this.load.image('cover', withVersion('./images/cover.jpg'));
         this.load.image('story1', withVersion('./images/story1.jpg'));
         this.load.image('story2', withVersion('./images/story2.jpg'));
@@ -30,12 +30,14 @@ class BootScene extends Phaser.Scene {
         this.load.image('bg-play', withVersion('./images/bg_play.jpg'));
         this.load.image('hit-cutin', withVersion('./images/hit_cutin.jpg'));
         this.load.image('result-aftermath', withVersion('./images/result_aftermath.jpg'));
+        this.load.image('news-police', withVersion('./images/news_police.jpg'));
 
-        // 去背寫實角色（男店員背對著 + 暴走白衣男）
+        // 去背插畫角色（男店員背對著 + 暴走白衣男 + 彎腰道歉店經理）
         this.load.image('clerk-back-dodge', withVersion('./images/clerk_back_dodge.png'));
         this.load.image('clerk-back-soaked', withVersion('./images/clerk_back_soaked.png'));
         this.load.image('dad-idle', withVersion('./images/dad_idle.png'));
         this.load.image('dad-throw', withVersion('./images/dad_throw.png'));
+        this.load.image('manager-bow', withVersion('./images/manager_bow.png'));
 
         // 投擲道具與救援毛巾
         this.load.image('proj-tea', withVersion('./images/proj_tea.png'));
@@ -43,6 +45,11 @@ class BootScene extends Phaser.Scene {
         this.load.image('proj-tray', withVersion('./images/proj_tray.png'));
         this.load.image('proj-fries', withVersion('./images/proj_fries.png'));
         this.load.image('proj-towel', withVersion('./images/proj_towel.png'));
+
+        // 全部關鍵角色對話與新聞音檔
+        for (const [k, url] of Object.entries(VOICE_FILES)) {
+            this.load.audio(k, withVersion(url));
+        }
 
         this.load.on('progress', p => {
             if (this.loadingTxt && this.loadingTxt.active) {

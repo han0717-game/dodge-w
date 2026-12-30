@@ -248,34 +248,34 @@ class PlayScene extends Phaser.Scene {
     }
 
     // ------------------------------------------------------------------
-    // 開場衝突演出：白衣男啃大麥克喊很臭 → 男店員一聲「蛤？」→ 開始狂丟東西
+    // 開場衝突演出：白衣男含糊喊我們在吃東西 → 男店員「蛤？」→ 暴怒丟飲料
     // ------------------------------------------------------------------
     playOpeningProvocation() {
-        // 0.15s: 白衣男怒喊很臭我在吃東西
+        // 0.15s: 白衣男含糊吼叫「唔⋯⋯我們在吃東西！」
         this.time.delayedCall(150, () => {
             if (this.isGameOver) return;
-            audioEngine.playProvokedSting('很臭！我在吃東西！');
-            this.showActorBubble(this.dadBubble, this.dadX, 206, '很臭！我在吃東西！', {
-                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '15px', holdMs: 880
+            audioEngine.playEatMuffled();
+            this.showActorBubble(this.dadBubble, this.dadX, 206, '唔⋯⋯我們在吃東西！', {
+                fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '15px', holdMs: 1200
             });
         });
 
-        // 0.95s: 背對的男店員回一聲「蛤？」
-        this.time.delayedCall(950, () => {
+        // 1.50s: 聽不清的男店員回一聲「蛤？」
+        this.time.delayedCall(1500, () => {
             if (this.isGameOver) return;
             audioEngine.playHuhVoice();
             this.showActorBubble(this.clerkBubble, this.clerkX, this.clerkY - 295, '「蛤？」', {
-                fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '26px', holdMs: 820
+                fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '26px', holdMs: 850
             });
         });
 
-        // 1.65s: 對方瞬間覺得被挑釁，開始丟東西！
-        this.time.delayedCall(1650, () => {
+        // 2.20s: 對方暴怒丟飲料！
+        this.time.delayedCall(2200, () => {
             if (this.isGameOver) return;
-            audioEngine.playDadWaveShout('你蛤什麼蛤？！兩個垃圾桶都不要再那邊用！');
+            audioEngine.playDadWaveShout('你蛤什麼蛤！給我吃飲料！', 'voice-dad-provoked-throw');
             this.setDadThrowPose(0.45);
             this.cameras.main.shake(180, 0.006);
-            this.showActorBubble(this.dadBubble, this.dadX, 206, '你蛤什麼蛤？！\n兩個垃圾桶都不要再那邊用！', {
+            this.showActorBubble(this.dadBubble, this.dadX, 206, '你蛤什麼蛤？！\n給我吃飲料！', {
                 fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14px', holdMs: 1350
             });
 
@@ -396,7 +396,7 @@ class PlayScene extends Phaser.Scene {
     triggerRageWave(ev) {
         if (this.isGameOver) return;
         const def = RAGE_WAVES[ev.kind];
-        audioEngine.playDadWaveShout(def.shout);
+        audioEngine.playDadWaveShout(def.shout, def.voiceKey || 'voice-dad-ban-bins');
         this.showActorBubble(this.dadBubble, this.dadX, 206, def.shout, {
             fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '14.5px', holdMs: 1350
         });

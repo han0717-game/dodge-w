@@ -36,7 +36,7 @@ function silenceAllMedia() {
     if (audioEngine.ctx && audioEngine.ctx.state === 'running') {
         audioEngine.ctx.suspend().catch(() => { });
     }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    audioEngine.stopVoice();
 }
 
 function setupOfflineGuard() {
@@ -96,7 +96,7 @@ function bootGame() {
             mode: Phaser.Scale.FIT,
             autoCenter: Phaser.Scale.CENTER_BOTH
         },
-        scene: [BootScene, CoverScene, StoryScene, SelectShiftScene, PlayScene, ResultScene]
+        scene: [BootScene, CoverScene, StoryScene, SelectShiftScene, PlayScene, ResultScene, NewsScene]
     };
 
     phaserGame = new Phaser.Game(config);

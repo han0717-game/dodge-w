@@ -33,8 +33,9 @@ const ShareKit = {
         canvas.height = baseH + SHARE_BANNER_H;
         const ctx = canvas.getContext('2d');
 
-        // 1. 優先以載入的高畫質 result-aftermath 寫實場景繪製，若未就緒才退回 RealisticArt 畫布
-        const srcTex = (typeof phaserGame !== 'undefined' && phaserGame && phaserGame.textures && phaserGame.textures.exists('result-aftermath'))
+        // 1. 優先以載入的高畫質 result-aftermath 與彎腰店經理繪製戰績圖背景
+        const hasGameTex = typeof phaserGame !== 'undefined' && phaserGame && phaserGame.textures;
+        const srcTex = (hasGameTex && phaserGame.textures.exists('result-aftermath'))
             ? phaserGame.textures.get('result-aftermath').getSourceImage()
             : null;
         if (srcTex && srcTex.width && srcTex.height) {
@@ -42,6 +43,14 @@ const ShareKit = {
             const dw = srcTex.width * scale;
             const dh = srcTex.height * scale;
             ctx.drawImage(srcTex, (W - dw) / 2, (baseH - dh) / 2, dw, dh);
+            const mgrTex = (hasGameTex && phaserGame.textures.exists('manager-bow'))
+                ? phaserGame.textures.get('manager-bow').getSourceImage()
+                : null;
+            if (mgrTex && mgrTex.width && mgrTex.height) {
+                const mh = 550;
+                const mw = mgrTex.width * (mh / mgrTex.height);
+                ctx.drawImage(mgrTex, 308 - mw / 2, 975 - mh * 0.92, mw, mh);
+            }
         } else {
             ctx.save();
             ctx.scale(W / GAME_W, baseH / 535);
@@ -56,10 +65,10 @@ const ShareKit = {
         ctx.fillStyle = topShade;
         ctx.fillRect(0, 0, W, 220);
         cardText(ctx, '閃躲吧！W', 60, 70, { size: 52, color: '#ffc72c', align: 'left', shadow: 4 });
-        cardText(ctx, '速食店生存戰・兩個垃圾桶都不要再那邊用', 62, 124, { size: 22, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
+        cardText(ctx, '速食店生存戰・兩個垃圾桶都別再那邊用', 62, 124, { size: 22, weight: 700, color: '#f8fafc', align: 'left', shadow: 2 });
 
-        drawShareSpeech(ctx, 316, 224, '不好意思，這杯飲料請你們喝。', '#ffffff', '#0f172a', '#0f172a');
-        drawShareSpeech(ctx, 770, 224, '兩個垃圾桶都不要再那邊用！', '#fef08a', '#991b1b', '#c8102e');
+        drawShareSpeech(ctx, 306, 360, '真的很不好意思，這杯飲料請你們喝。', '#ffffff', '#0f172a', '#0f172a');
+        drawShareSpeech(ctx, 770, 224, '兩個垃圾桶都別再那邊用！', '#fef08a', '#991b1b', '#c8102e');
 
         drawResultFooter(ctx, baseH, W, SHARE_BANNER_H, info);
 

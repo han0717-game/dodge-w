@@ -1,11 +1,31 @@
 /**
  * ============================================================================
- * 音效與語音引擎（Web Audio API 合成配樂/音效 + 台灣國語角色語音）
+ * 音效與實機 MP3 角色配音引擎（Web Audio 配樂音效 + 預載真人語音檔）
  * ============================================================================
- * - 男店員：回「蛤？」與被砸後的吐槽採用男聲線
- * - 白衣男：嫌臭「很臭！我在吃東西！」與狂怒吼叫採用低沉男聲
- * - 女店長：結算時出來鞠躬說「不好意思，這杯飲料請你們喝。」採用女聲線
+ * 所有關鍵對話均對應獨立 .mp3 音檔（./audio/*.mp3）：
+ * - dad_eat_muffled.mp3   ：父親嘴塞漢堡講話不清怒吼「我們在吃東西！」
+ * - clerk_huh.mp3         ：男店員聽不清楚回問「蛤？」
+ * - dad_provoked_throw.mp3：白衣男暴怒反嗆「你蛤什麼蛤？！給我吃飲料！」
+ * - dad_ban_bins.mp3      ：結算白衣男不爽「兩個垃圾桶都別再那邊用！」
+ * - manager_sorry.mp3     ：店經理一直彎腰道歉「真的很不好意思，這杯飲料請你們喝。」
+ * - news_anchor.mp3       ：後續新聞主播快訊「畫面登上新聞，警方已通知到案說明」
+ * - police_summons.mp3    ：警察要求「請你到派出所配合做筆錄到案說明」
  */
+
+const VOICE_FILES = {
+    'voice-dad-eat-muffled': './audio/dad_eat_muffled.mp3',
+    'voice-clerk-huh': './audio/clerk_huh.mp3',
+    'voice-dad-provoked-throw': './audio/dad_provoked_throw.mp3',
+    'voice-dad-ban-bins': './audio/dad_ban_bins.mp3',
+    'voice-dad-burger-throw': './audio/dad_burger_throw.mp3',
+    'voice-dad-tray-throw': './audio/dad_tray_throw.mp3',
+    'voice-clerk-hit-1': './audio/clerk_hit_1.mp3',
+    'voice-clerk-hit-2': './audio/clerk_hit_2.mp3',
+    'voice-clerk-hit-3': './audio/clerk_hit_3.mp3',
+    'voice-manager-sorry': './audio/manager_sorry.mp3',
+    'voice-news-anchor': './audio/news_anchor.mp3',
+    'voice-police-summons': './audio/police_summons.mp3'
+};
 
 class FastFoodAudioEngine {
     constructor() {
@@ -19,6 +39,8 @@ class FastFoodAudioEngine {
         this.bgmStep = 0;
         this.bgmTimer = null;
         this.intensity = 0;
+        this.activeVoice = null;
+        this.htmlAudioCache = {};
 
         this.cachedVoices = [];
         if ('speechSynthesis' in window) {
@@ -30,20 +52,16 @@ class FastFoodAudioEngine {
             }
         }
 
-        // 男店員被砸中時的台詞
         this.clerkHitLines = [
-            { text: '我只是把垃圾往下壓而已啊！', tts: '阿偶只是把垃圾往下壓而已啊！幹嘛這樣！' },
-            { text: '就說一聲「蛤？」而已，幹嘛丟我！', tts: '偶只是沒聽清楚問一句蛤而已，幹嘛一直丟偶啦！' },
-            { text: '背後全部都是檸檬紅茶啦！', tts: '冷的捏！偶制服後面全部都素檸檬紅茶啦！' },
-            { text: '連大麥克堡都拿來丟喔？！', tts: '哇靠！你連咬一半的大麥克堡都拿來丟喔！' },
-            { text: '女店長快出來救我啊！', tts: '店長！女店長快出來救偶啊！' }
+            { text: '好冰！不要再丟了！', key: 'voice-clerk-hit-1', tts: '好冰！不要再丟了！' },
+            { text: '哇！整背都是檸檬紅茶！', key: 'voice-clerk-hit-2', tts: '哇！整背都是檸檬紅茶！' },
+            { text: '我只是在清潔垃圾桶啊！', key: 'voice-clerk-hit-3', tts: '我只是在清潔垃圾桶啊！' }
         ];
 
         this.dadShoutLines = [
-            { text: '兩個垃圾桶都不要再那邊用！', tts: '兩個垃圾桶都不要再那邊用！' },
-            { text: '很臭！我在吃東西！', tts: '很臭耶！我在這邊吃大麥克堡沒看到喔！' },
-            { text: '你剛才是在「蛤？」什麼？！', tts: '你剛才是在蛤什麼東西啦！挑釁喔！' },
-            { text: '壓什麼垃圾！站住別躲！', tts: '壓什麼垃圾！還敢給我閃！' }
+            { text: '兩個垃圾桶都別再那邊用！', key: 'voice-dad-ban-bins', tts: '兩個垃圾桶都別再那邊用！' },
+            { text: '很臭耶！我們在吃東西！', key: 'voice-dad-burger-throw', tts: '很臭耶！我還怎麼吃東西！' },
+            { text: '你蛤什麼蛤？！給我吃飲料！', key: 'voice-dad-provoked-throw', tts: '你蛤什麼蛤！給我吃飲料！' }
         ];
 
         this.lineBags = {};
@@ -53,14 +71,28 @@ class FastFoodAudioEngine {
         return this.muted;
     }
 
+    stopVoice() {
+        if (this.activeVoice) {
+            try {
+                if (typeof this.activeVoice.stop === 'function') this.activeVoice.stop();
+                else if (typeof this.activeVoice.pause === 'function') {
+                    this.activeVoice.pause();
+                    this.activeVoice.currentTime = 0;
+                }
+            } catch (e) { }
+            this.activeVoice = null;
+        }
+        if ('speechSynthesis' in window) {
+            try { window.speechSynthesis.cancel(); } catch (e) { }
+        }
+    }
+
     toggleMute() {
         this.muted = !this.muted;
         try {
             localStorage.setItem('dodgeW.muted', this.muted ? '1' : '0');
         } catch (e) { }
-        if (this.muted && 'speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-        }
+        if (this.muted) this.stopVoice();
         return this.muted;
     }
 
@@ -91,50 +123,63 @@ class FastFoodAudioEngine {
         }
     }
 
-    pickVoice(role = 'clerk') {
-        if (!('speechSynthesis' in window)) return { voice: null, pitch: 1, rate: 1 };
-        const voices = this.cachedVoices.length ? this.cachedVoices : (window.speechSynthesis.getVoices() || []);
-        const isTw = v => /^zh[-_](TW|Hant)/i.test(v.lang) || /Taiwan|臺灣|台灣|Meijia|Hsiao|Yating|Hanhan|Zhiwei|YunJhe/i.test(v.lang + ' ' + v.name);
-        const twVoices = voices.filter(isTw);
+    playVoiceFile(voiceKey, fallbackText = '', role = 'clerk', volume = 0.98) {
+        if (this.muted) return;
+        this.init();
+        this.stopVoice();
 
-        if (role === 'dad') {
-            for (const name of ['Rocko', 'Grandpa', 'Zhiwei', 'Reed', 'YunJhe', 'Eddy']) {
-                const m = twVoices.find(v => v.name.includes(name)) || voices.find(v => v.name.includes(name));
-                if (m) return { voice: m, pitch: 0.72, rate: 1.05 };
+        // 1. 優先使用 Phaser 已預載解碼的真實 MP3 音檔
+        try {
+            if (typeof phaserGame !== 'undefined' && phaserGame && phaserGame.sound
+                && phaserGame.cache && phaserGame.cache.audio && phaserGame.cache.audio.exists(voiceKey)) {
+                const snd = phaserGame.sound.add(voiceKey, { volume });
+                this.activeVoice = snd;
+                snd.once('complete', () => {
+                    if (this.activeVoice === snd) this.activeVoice = null;
+                    snd.destroy();
+                });
+                snd.play();
+                return;
             }
-            const localTw = twVoices.find(v => v.localService);
-            return { voice: localTw || twVoices[0] || null, pitch: 0.58, rate: 1.02 };
+        } catch (e) { }
+
+        // 2. 次優先使用 HTMLAudioElement 直接播放 ./audio/*.mp3
+        const url = VOICE_FILES[voiceKey];
+        if (url && typeof Audio !== 'undefined') {
+            try {
+                let a = this.htmlAudioCache[voiceKey];
+                if (!a) {
+                    const verUrl = typeof withVersion === 'function' ? withVersion(url) : url;
+                    a = new Audio(verUrl);
+                    this.htmlAudioCache[voiceKey] = a;
+                }
+                a.currentTime = 0;
+                a.volume = volume;
+                this.activeVoice = a;
+                const p = a.play();
+                if (p && typeof p.catch === 'function') {
+                    p.catch(() => {
+                        if (fallbackText) this.speakFallback(fallbackText, role);
+                    });
+                }
+                return;
+            } catch (e) { }
         }
 
-        if (role === 'clerk') {
-            // 男店員（年輕男聲）
-            for (const name of ['Zhiwei', 'YunJhe', 'Reed', 'Eddy']) {
-                const m = twVoices.find(v => v.name.includes(name)) || voices.find(v => v.name.includes(name));
-                if (m) return { voice: m, pitch: 0.96, rate: 1.08 };
-            }
-            const localTw = twVoices.find(v => v.localService);
-            return { voice: localTw || twVoices[0] || null, pitch: 0.82, rate: 1.06 };
-        }
-
-        // 女店長
-        for (const name of ['HsiaoChen', 'HsiaoYu', 'Meijia', 'Yating', 'Hanhan']) {
-            const f = twVoices.find(v => v.name.includes(name));
-            if (f) return { voice: f, pitch: 1.12, rate: 1.02 };
-        }
-        return { voice: twVoices[0] || null, pitch: 1.12, rate: 1.02 };
+        if (fallbackText) this.speakFallback(fallbackText, role);
     }
 
-    speak(text, role = 'clerk', customPitch = null, customRate = null) {
+    speakFallback(text, role = 'clerk') {
         if (this.muted || !('speechSynthesis' in window)) return;
         try {
             window.speechSynthesis.cancel();
-            const profile = this.pickVoice(role);
+            const voices = this.cachedVoices.length ? this.cachedVoices : (window.speechSynthesis.getVoices() || []);
+            const tw = voices.find(v => /^zh[-_](TW|Hant)/i.test(v.lang));
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'zh-TW';
-            utter.pitch = customPitch ?? profile.pitch;
-            utter.rate = customRate ?? profile.rate;
-            utter.volume = 0.95;
-            if (profile.voice) utter.voice = profile.voice;
+            utter.pitch = role === 'dad' || role === 'police' ? 0.65 : (role === 'manager' || role === 'news' ? 1.05 : 0.85);
+            utter.rate = 1.04;
+            if (tw) utter.voice = tw;
             window.speechSynthesis.speak(utter);
         } catch (e) { }
     }
@@ -210,18 +255,18 @@ class FastFoodAudioEngine {
             const i = this.bgmStep % 16;
             const bass = bassPattern[i];
             const lead = leadPattern[i];
-            const drive = 0.75 + this.intensity * 0.45;
+            const drive = 0.72 + this.intensity * 0.42;
 
-            if (bass > 0) this.playTone({ freq: bass, dur: 0.14, type: 'triangle', vol: 0.085 * drive });
+            if (bass > 0) this.playTone({ freq: bass, dur: 0.14, type: 'triangle', vol: 0.065 * drive });
             if (lead > 0 && (this.intensity > 0.15 || i % 2 === 0)) {
-                this.playTone({ freq: lead, dur: 0.11, type: 'sine', vol: 0.036 * drive });
+                this.playTone({ freq: lead, dur: 0.11, type: 'sine', vol: 0.026 * drive });
             }
             if (i % 4 === 0) {
-                this.playTone({ freq: 115, freqEnd: 42, dur: 0.1, type: 'sine', vol: 0.11 });
+                this.playTone({ freq: 115, freqEnd: 42, dur: 0.1, type: 'sine', vol: 0.09 });
             } else if (i % 4 === 2) {
-                this.playNoise({ dur: 0.075, type: 'highpass', freq: 1400, vol: 0.055, shape: t => Math.exp(-t * 8) });
+                this.playNoise({ dur: 0.075, type: 'highpass', freq: 1400, vol: 0.045, shape: t => Math.exp(-t * 8) });
             } else {
-                this.playNoise({ dur: 0.03, type: 'highpass', freq: 5200, vol: 0.022, shape: t => Math.exp(-t * 10) });
+                this.playNoise({ dur: 0.03, type: 'highpass', freq: 5200, vol: 0.018, shape: t => Math.exp(-t * 10) });
             }
             this.bgmStep++;
         }, 165);
@@ -242,26 +287,32 @@ class FastFoodAudioEngine {
         this.playTone({ freq: 1046.5, dur: 0.24, type: 'triangle', vol: 0.14, delay: 0.11 });
     }
 
-    // 男店員壓垃圾時回頭一聲：「蛤？」
-    playHuhVoice() {
+    // 父親口齒不清大聲叫罵：「唔⋯⋯我們在吃東西！」
+    playEatMuffled() {
         this.init();
-        this.playTone({ freq: 310, freqEnd: 560, dur: 0.19, type: 'triangle', vol: 0.16 });
-        this.playTone({ freq: 460, freqEnd: 680, dur: 0.14, type: 'sine', vol: 0.1, delay: 0.04 });
-        this.speak('蛤？', 'clerk');
+        this.playTone({ freq: 175, freqEnd: 90, dur: 0.25, type: 'sawtooth', vol: 0.14 });
+        this.playVoiceFile('voice-dad-eat-muffled', '我們在吃東西！', 'dad', 1.0);
     }
 
-    // 白衣男嫌臭／被挑釁的怒吼
+    // 男店員聽不清楚回問：「蛤？」
+    playHuhVoice() {
+        this.init();
+        this.playTone({ freq: 310, freqEnd: 560, dur: 0.18, type: 'triangle', vol: 0.14 });
+        this.playVoiceFile('voice-clerk-huh', '蛤？', 'clerk', 1.0);
+    }
+
+    // 白衣男被「蛤？」挑釁暴走：「你蛤什麼蛤！給我吃飲料！」
     playProvokedSting(customText = null) {
         this.init();
-        this.playTone({ freq: 185, freqEnd: 92, dur: 0.28, type: 'sawtooth', vol: 0.16 });
-        this.playNoise({ dur: 0.2, type: 'lowpass', freq: 900, vol: 0.2, shape: t => Math.exp(-t * 6) });
-        this.speak(customText || '很臭！我在吃東西！', 'dad');
+        this.playTone({ freq: 185, freqEnd: 92, dur: 0.28, type: 'sawtooth', vol: 0.15 });
+        this.playNoise({ dur: 0.2, type: 'lowpass', freq: 900, vol: 0.18, shape: t => Math.exp(-t * 6) });
+        this.playVoiceFile('voice-dad-provoked-throw', customText || '你蛤什麼蛤！給我吃飲料！', 'dad', 0.98);
     }
 
     playWarnAlert() {
         this.init();
-        this.playTone({ freq: 880, dur: 0.1, type: 'square', vol: 0.06 });
-        this.playTone({ freq: 1046, dur: 0.14, type: 'square', vol: 0.07, delay: 0.12 });
+        this.playTone({ freq: 880, dur: 0.1, type: 'square', vol: 0.05 });
+        this.playTone({ freq: 1046, dur: 0.14, type: 'square', vol: 0.06, delay: 0.12 });
     }
 
     playThrowWhoosh() {
@@ -274,23 +325,20 @@ class FastFoodAudioEngine {
 
     playTeaSplash() {
         this.init();
-        this.playTone({ freq: 170, freqEnd: 48, dur: 0.24, type: 'sine', vol: 0.25 });
-        this.playNoise({ dur: 0.34, type: 'bandpass', freq: 1450, freqEnd: 420, q: 0.9, vol: 0.26, shape: t => Math.exp(-t * 5.5) });
-        [0.05, 0.12, 0.19].forEach((d, idx) => {
-            this.playTone({ freq: 2100 + idx * 340, freqEnd: 1600, dur: 0.06, type: 'triangle', vol: 0.06, delay: d });
-        });
+        this.playTone({ freq: 170, freqEnd: 48, dur: 0.24, type: 'sine', vol: 0.24 });
+        this.playNoise({ dur: 0.34, type: 'bandpass', freq: 1450, freqEnd: 420, q: 0.9, vol: 0.24, shape: t => Math.exp(-t * 5.5) });
     }
 
     playClerkHitShout() {
         this.playTeaSplash();
         const item = this.drawLine('clerkHit', this.clerkHitLines);
-        this.speak(item.tts, 'clerk');
+        this.playVoiceFile(item.key, item.tts, 'clerk', 0.96);
         return item.text;
     }
 
-    playDadWaveShout(text) {
+    playDadWaveShout(text, voiceKey = 'voice-dad-ban-bins') {
         this.playWarnAlert();
-        this.speak(text, 'dad');
+        this.playVoiceFile(voiceKey, text, 'dad', 0.98);
     }
 
     playPickupTowel() {
@@ -300,21 +348,43 @@ class FastFoodAudioEngine {
         });
     }
 
-    // 結算女店長出來說：「不好意思，這杯飲料請你們喝。」
-    playClearFanfare() {
+    // 結算女店經理一直彎腰道歉：「真的很不好意思，這杯飲料請你們喝。」
+    playManagerSorry() {
         this.init();
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            this.playTone({ freq: f, dur: 0.28, type: 'triangle', vol: 0.13, delay: i * 0.09 });
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+            this.playTone({ freq: f, dur: 0.24, type: 'triangle', vol: 0.11, delay: i * 0.08 });
         });
-        this.speak('不好意思，這杯飲料請你們喝。', 'manager');
+        this.playVoiceFile('voice-manager-sorry', '真的很不好意思，這杯飲料請你們喝。', 'manager', 0.98);
+    }
+
+    // 結算白衣男仍不爽：「兩個垃圾桶都別再那邊用！」
+    playDadBanBins() {
+        this.init();
+        this.playTone({ freq: 165, freqEnd: 88, dur: 0.22, type: 'sawtooth', vol: 0.12 });
+        this.playVoiceFile('voice-dad-ban-bins', '兩個垃圾桶都別再那邊用！', 'dad', 1.0);
+    }
+
+    playClearFanfare() {
+        this.playManagerSorry();
     }
 
     playGameOverSting() {
         this.init();
         [440, 392, 349.23, 261.63].forEach((f, i) => {
-            this.playTone({ freq: f, dur: 0.26, type: 'triangle', vol: 0.13, delay: i * 0.11 });
+            this.playTone({ freq: f, dur: 0.24, type: 'triangle', vol: 0.11, delay: i * 0.09 });
         });
-        this.speak('不好意思，這杯飲料請你們喝。', 'manager');
+        this.playManagerSorry();
+    }
+
+    // 後續：新聞播報員＆警方通知到案說明
+    playNewsAnchor() {
+        this.init();
+        this.playVoiceFile('voice-news-anchor', '後續最新消息，這名白衣男子因暴怒丟飲料畫面登上新聞版面，警方已通知他到案說明。', 'news', 0.98);
+    }
+
+    playPoliceSummons() {
+        this.init();
+        this.playVoiceFile('voice-police-summons', '先生，請你到派出所配合做筆錄，到案說明！', 'police', 1.0);
     }
 }
 

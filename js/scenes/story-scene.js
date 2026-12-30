@@ -2,7 +2,7 @@
 // SCENE C: STORY SCENE（父女垃圾桶旁吃東西 → 男店員壓垃圾 → 嫌臭開嗆 → 「蛤？」挑釁）
 // ----------------------------------------------------------------------------
 const StoryProgress = {
-    KEY: 'dodgeW.storySeen.v2',
+    KEY: 'dodgeW.storySeen.v3',
     seenThisSession: false,
 
     isSeen() {
@@ -90,11 +90,18 @@ class StoryScene extends Phaser.Scene {
                 if (this.leaving) return;
                 this.leaving = true;
                 if (this.typeTimer) { this.typeTimer.remove(); this.typeTimer = null; }
+                if (this.huhTimer) { this.huhTimer.remove(); this.huhTimer = null; }
+                audioEngine.stopVoice();
                 audioEngine.playUiClick();
                 this.scene.start('SelectShiftScene');
             });
+        } else {
+            addPillBadge(this, 108, 46, '📖 首次觀看劇情不可跳過', {
+                fill: 0x0f172a, alpha: 0.85, color: '#fde68a', fontSize: '11.5px', padX: 12, padY: 5, borderColor: 0xffc72c, borderAlpha: 0.45, depth: 30
+            });
         }
 
+        this.huhTimer = null;
         this.showSlide(0);
 
         this.input.on('pointerup', (pointer) => {
@@ -106,6 +113,11 @@ class StoryScene extends Phaser.Scene {
                 this.finishTyping();
                 return;
             }
+            if (this.huhTimer) {
+                this.huhTimer.remove();
+                this.huhTimer = null;
+            }
+            audioEngine.stopVoice();
             this.currentSlideIndex++;
             if (this.currentSlideIndex < this.slides.length) {
                 this.showSlide(this.currentSlideIndex);
@@ -118,6 +130,10 @@ class StoryScene extends Phaser.Scene {
     }
 
     showSlide(idx) {
+        if (this.huhTimer) {
+            this.huhTimer.remove();
+            this.huhTimer = null;
+        }
         const s = this.slides[idx];
 
         const incoming = this.bgBack;
@@ -164,20 +180,26 @@ class StoryScene extends Phaser.Scene {
         if (!c) return;
         this.pendingCue = null;
 
-        if (c.action === 'smell') {
-            audioEngine.playProvokedSting('很臭！我在吃東西！');
+        if (c.action === 'eat_then_huh') {
+            audioEngine.playEatMuffled();
             this.cameras.main.shake(180, 0.006);
-            // 氣泡擺在白衣男頭頂上方的牆面留白處，不遮臉
-            this.showCallout('🗯️ 「很臭！我在吃東西！」', {
-                x: 215, y: 98, w: 300, h: 66, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '20px', tailDir: 'down', tailX: 0
+            this.showCallout('🗯️ 「唔⋯⋯我們在吃東西！！」', {
+                x: 195, y: 120, w: 310, h: 66, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '19px', tailDir: 'down', tailX: -12
             });
-        } else if (c.action === 'huh') {
-            audioEngine.playHuhVoice();
-            this.flashRect.setFillStyle(0xffffff, 1).setAlpha(0.16);
-            this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 240 });
-            // 氣泡精準置於第三章暴走白衣男上方留白混凝土牆面
-            this.showCallout('🗯️ 「你蛤什麼蛤？！」', {
-                x: 272, y: 158, w: 246, h: 68, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '21px', tailDir: 'down', tailX: -12
+            this.huhTimer = this.time.delayedCall(2100, () => {
+                if (this.leaving || this.currentSlideIndex !== 2) return;
+                audioEngine.playHuhVoice();
+                this.flashRect.setFillStyle(0xffffff, 1).setAlpha(0.16);
+                this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 240 });
+                this.showCallout('「蛤？！」', {
+                    x: 375, y: 215, w: 168, h: 72, fill: 0xffffff, color: '#0f172a', stroke: 0x0f172a, fontSize: '34px', tailDir: 'down', tailX: 12
+                });
+            });
+        } else if (c.action === 'throw_start') {
+            audioEngine.playProvokedSting('你蛤什麼蛤！給我吃飲料！');
+            this.cameras.main.shake(220, 0.009);
+            this.showCallout('💢 「你蛤什麼蛤？！」', {
+                x: 270, y: 122, w: 256, h: 66, fill: 0xfef08a, color: '#991b1b', stroke: 0xc8102e, fontSize: '21px', tailDir: 'down', tailX: 0
             });
         }
     }

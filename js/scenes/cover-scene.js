@@ -49,14 +49,14 @@ class CoverScene extends Phaser.Scene {
         titleGrad.addColorStop(1, '#ffc72c');
         titleTxt.setFill(titleGrad);
 
-        const subTxt = this.add.text(W / 2, 706, '「很臭我在吃東西！」×「蛤？」大亂鬥', {
+        const subTxt = this.add.text(W / 2, 706, '「唔⋯⋯我們在吃東西！」×「蛤？」大亂鬥', {
             fontFamily: FONT_UI,
-            fontSize: '17.5px',
+            fontSize: '17px',
             fontStyle: 'bold',
             color: '#fca5a5'
         }).setOrigin(0.5).setDepth(12);
 
-        const blurbTxt = this.add.text(W / 2, 764, '父女倆在垃圾桶旁吃大麥克堡，男店員壓垃圾卻被兇！\n一聲無心「蛤？」徹底惹怒對方，背對著閃躲撐過 60 秒！', {
+        const blurbTxt = this.add.text(W / 2, 764, '父女在垃圾桶旁吃漢堡飲料，店員去清潔卻聽不清喊了一聲「蛤？」\n遭暴怒砸飲料！店經理支開店員彎腰道歉，男子後續還上新聞到案說明！', {
             fontFamily: FONT_UI,
             fontSize: '13.5px',
             color: '#e2e8f0',

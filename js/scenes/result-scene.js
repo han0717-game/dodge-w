@@ -36,16 +36,43 @@ class ResultScene extends Phaser.Scene {
 
         // 頂部結論標題
         const headerText = res.survived
-            ? '🎉 撐過 60 秒！女店長趕來請喝飲料解圍！'
-            : '💦 背後全濕透…女店長連忙出來請喝飲料！';
-        addPillBadge(this, W / 2, 28, headerText, {
-            fill: res.survived ? 0x16a34a : 0xc8102e, color: '#ffffff', fontSize: '13px', padX: 15, padY: 5, depth: 12
+            ? '🙇 店員已被支開！店經理一直彎腰道歉送飲料！'
+            : '💦 店員直接被支開！店經理連忙彎腰道歉送飲料！';
+        addPillBadge(this, W / 2, 26, headerText, {
+            fill: res.survived ? 0x16a34a : 0xc8102e, color: '#ffffff', fontSize: '12.5px', padX: 14, padY: 5, depth: 12
         });
 
-        // 三位角色台詞氣泡（精準擺在人物上方留白牆面／左下空隙，不遮五官）
-        this.placePhotoSpeech(166, 114, '不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, -10, true);
-        this.placePhotoSpeech(388, 114, '兩個垃圾桶都不要再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, 0, true);
-        this.placePhotoSpeech(108, 496, '💦 我只是把垃圾往下壓…', 0xf1f5f9, '#334155', 0x64748b, 0, false);
+        // 走廊被支開的男店員標籤
+        addPillBadge(this, 208, 126, '🚶 男店員已被店經理支開退場', {
+            fill: 0x0f172a, alpha: 0.78, color: '#cbd5e1', fontSize: '10.5px', padX: 10, padY: 3, depth: 12
+        });
+
+        // 左前動畫人物：店經理一直彎腰道歉並送上一杯飲料說請你們喝
+        if (this.textures.exists('manager-bow')) {
+            const mgr = this.add.image(154, 488, 'manager-bow').setOrigin(0.5, 0.92).setDepth(8);
+            const mgrScale = 278 / mgr.height;
+            mgr.setScale(mgrScale);
+            this.tweens.add({
+                targets: mgr,
+                angle: -9,
+                scaleY: mgrScale * 0.94,
+                duration: 540,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut'
+            });
+        }
+
+        // 三段結算對話氣泡＋真實配音音檔順序播放
+        this.placePhotoSpeech(152, 186, '真的很不好意思，這杯飲料請你們喝。', 0xffffff, '#0f172a', 0x0f172a, -8, true);
+        this.placePhotoSpeech(390, 114, '兩個垃圾桶都別再那邊用！', 0xfef08a, '#991b1b', 0xc8102e, 0, true);
+
+        this.time.delayedCall(260, () => {
+            if (!this.leaving) audioEngine.playManagerSorry();
+        });
+        this.time.delayedCall(3100, () => {
+            if (!this.leaving) audioEngine.playDadBanBins();
+        });
 
         this.shareResult = res;
         this.makeShareImage();
@@ -100,37 +127,54 @@ class ResultScene extends Phaser.Scene {
             }).setOrigin(0.5).setDepth(22);
         });
 
-        const quoteY = cardTop + 194;
+        const quoteY = cardTop + 188;
         const qBox = this.add.graphics().setDepth(21);
         qBox.fillStyle(0x1e293b, 0.65);
-        qBox.fillRoundedRect(36, quoteY - 29, W - 72, 58, 14);
-        const quoteFont = `500 12.5px ${FONT_UI}`;
+        qBox.fillRoundedRect(36, quoteY - 27, W - 72, 54, 14);
+        const quoteFont = `500 12px ${FONT_UI}`;
         this.add.text(W / 2, quoteY, wrapCJK(res.rank.quote, quoteFont, W - 104), {
-            fontFamily: FONT_UI, fontSize: '12.5px', color: '#e2e8f0', align: 'center', lineSpacing: 4
+            fontFamily: FONT_UI, fontSize: '12px', color: '#e2e8f0', align: 'center', lineSpacing: 3
         }).setOrigin(0.5).setDepth(22);
 
-        const btnShare = createModernButton(this, W / 2, cardTop + 260, W - 72, 44, '📣 下載戰績圖分享', {
-            fill: 0xc8102e, color: '#ffffff', fontSize: '16.5px', radius: 14, depth: 25
+        // 主顯眼按鈕：後續男子上新聞＆警方通知到案說明
+        const btnNews = createModernButton(this, W / 2, cardTop + 248, W - 72, 46, '📺 看後續：男子上新聞被警察通知到案說明 ▶', {
+            fill: 0xc8102e, color: '#ffffff', fontSize: '15.5px', radius: 14, border: 1.5, borderColor: 0xffc72c, borderAlpha: 0.75, depth: 26
+        });
+        this.tweens.add({ targets: btnNews, scale: 1.02, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        btnNews.on('pointerup', () => {
+            if (this.leaving) return;
+            this.leaving = true;
+            audioEngine.stopVoice();
+            audioEngine.playUiClick();
+            this.scene.start('NewsScene');
+        });
+
+        // 下排三個按鈕：分享 / 再戰 / 回封面
+        const thirdW = (W - 72 - 16) / 3;
+        const rowY = cardTop + 310;
+        const btnShare = createModernButton(this, 36 + thirdW / 2, rowY, thirdW, 46, '📣 戰績圖', {
+            fill: 0x334155, color: '#f8fafc', fontSize: '14.5px', radius: 13, depth: 25
         });
         btnShare.on('pointerup', () => this.downloadShareImage());
 
-        const halfW = (W - 84) / 2;
-        const btnRetry = createModernButton(this, 36 + halfW / 2, cardTop + 322, halfW, 48, '🔄 再戰一局', {
-            fill: 0xffc72c, color: '#0f172a', fontSize: '16.5px', radius: 14, depth: 25
+        const btnRetry = createModernButton(this, 36 + thirdW + 8 + thirdW / 2, rowY, thirdW, 46, '🔄 再戰一局', {
+            fill: 0xffc72c, color: '#0f172a', fontSize: '14.5px', radius: 13, depth: 25
         });
         btnRetry.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
+            audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('SelectShiftScene');
         });
 
-        const btnHome = createModernButton(this, W - 36 - halfW / 2, cardTop + 322, halfW, 48, '🏠 回到封面', {
-            fill: 0x334155, color: '#f8fafc', fontSize: '16px', radius: 14, depth: 25
+        const btnHome = createModernButton(this, W - 36 - thirdW / 2, rowY, thirdW, 46, '🏠 回封面', {
+            fill: 0x1e293b, color: '#cbd5e1', fontSize: '14.5px', radius: 13, depth: 25
         });
         btnHome.on('pointerup', () => {
             if (this.leaving) return;
             this.leaving = true;
+            audioEngine.stopVoice();
             audioEngine.playUiClick();
             this.scene.start('CoverScene');
         });
